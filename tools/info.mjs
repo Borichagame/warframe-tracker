@@ -125,7 +125,7 @@ for (let i = 0; i < 3; i++) for (const o of Object.values(out)) if (used(o) || w
 for (const [k, o] of Object.entries(out)) {
   const isMod = /모드|아케인/.test(ty[o.t]); if (!used(o) && !wantKo.has(o.k || o.e)) continue;
   const x = { ...o }; delete x.u;
-  const w = [...(WH[o.e] || []), ...(WH[o.e + ' Blueprint'] || []).map(l => l)].map(l => l[0] === 0 ? l : [koHead(l[0]), ...l.slice(1).map(x => typeof x === 'string' ? x.replace(/두비리, 보상 (\d+)단계(?:, 두비리, 보상 (\d+)단계)+/, m => '두비리, 보상 ' + m.match(/\d+/g).join('·') + '단계') : x)]).slice(0, 12); if (w.length && !/Beginner|Intermediate/.test(o.u)) x.w = srcId(w);
+  const w = [...(WH[o.e] || []), ...(WH[o.e + ' Blueprint'] || []).map(l => l)].map(l => l[0] === 0 ? l : [koHead(l[0]), ...l.slice(1).map(x => typeof x === 'string' ? x.replace(/두비리, 보상 (\d+)단계(?:, 두비리, 보상 (\d+)단계)+/, m => '두비리, 보상 ' + m.match(/\d+/g).join('·') + '단계') : x)]).slice(0, 40); if (w.length && !/Beginner|Intermediate/.test(o.u)) x.w = srcId(w);
   if (at[o.e] && !box.window.WF_MAT[o.e]) x.h = at[o.e];
   if (page[o.e] && !isMod) x.g = page[o.e]; const r = recipeOf[o.u];
   if (r && !x.g) { const m = r.ingredients.map(i => [nm(i.ItemType), i.ItemCount]); if (m.every(i => i[0])) { x.m = m; x.mc = r.buildPrice; x.mt = r.buildTime; if (r.num > 1) x.mn = r.num; made++; } }

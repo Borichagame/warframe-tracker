@@ -77,7 +77,7 @@ const SHOPS = [
   ['nakak', '지구', '나칵', '시터스', '', [['가면과 장식', 'MaskSalesmanManifest']]],
   ['koumei', '지구', "Koumei's Shrine", '시터스', '', [['', 'FiveFatesVendorManifest']]],
   ['teasonai', '지구', '마스터 티소나이', '시터스', '', [['동물 플루프', 'Ostron/ConservationRewardsManifest'], ['동물과 유전자 키트', 'Ostron/PetVendorManifest']]],
-  ['ordis', '지구', '오디스', "Drifter's Camp", '', [['', 'AscensionVendorManifest']]],
+  ['ordis', '지구', '오디스', '드리프터의 야영지', '', [['', 'AscensionVendorManifest']]],
   ['melica', '지구', '세팔론 멜리카', '유반의 산마루, 자리만 크리살리스', '', [['', 'MelicaVendorManifest']]],
   ['ticker', '금성', '티커', '포르투나', '', [['장식', 'DebtTokenVendorRepossessionsManifest'], ['차용증서', 'DebtTokenVendorManifest', 'debt'], ['레일잭 승무원', 'RailjackCrewMemberVendorManifest', 'crew']]],
   ['business', '금성', '비즈니스', '포르투나', '', [['동물 플루프', 'Solaris/ConservationRewardsManifest']]],

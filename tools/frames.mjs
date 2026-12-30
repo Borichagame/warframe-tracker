@@ -87,7 +87,7 @@ function dropLines(name, gear) {
     else if (gear && t === 'enemy') { const n = enemyKo[a.toLowerCase()]; if (!n) soft.add('적 ' + a); put('enemy', '적 처치', n || a, ch); }
     else { const o = ODD[a] || (gear ? (soft.add(a), [a, '']) : stop('모르는 곳 ' + a)); put(a, o[0] + (rot && !/Isle|섬을|그라넘/.test(o[0]) ? ` ${rot} 로테이션` : ''), o[1], ch); }
   }
-  for (const { head, where, ch, rot } of g.values()) out.push([head + (rot.length ? ` ${uniq(rot).sort().join('·')} 로테이션` : ''), ((l) => gear && l.length > 5 ? `${spots(l.slice(0, 4))} 외 ${l.length - 4}${head === '적 처치' ? '종' : '곳'}` : spots(l))(uniq(where)), pct(ch)]);
+  for (const { head, where, ch, rot } of g.values()) out.push([head + (rot.length ? ` ${uniq(rot).sort().join('·')} 로테이션` : ''), ((l) => gear && head === '적 처치' && l.length > 5 ? `${spots(l.slice(0, 4))} 외 ${l.length - 4}종` : spots(l))(uniq(where)), pct(ch)]);
   return out;
 }
 
@@ -132,7 +132,7 @@ const isPart = id => /\/WarframeRecipes\//.test(id) || /BardQuestSequencer/.test
 
 /* ---------- 프라임 ---------- */
 const ERA = { Lith: '리스', Meso: '메소', Neo: '네오', Axi: '액시', Requiem: '레퀴엠', Vanguard: '선발대' }, dropped = JSON.stringify([J.missionRewards, J.transientRewards, J.cetusBountyRewards, J.solarisBountyRewards, J.deimosRewards, J.keyRewards]);
-const relics = {}; for (const r of J.relics) if (r.state === 'Intact') for (const i of r.rewards) (relics[i.itemName] ??= []).push([r.tier, r.relicName, i.chance]);
+const relics = {}; for (const r of J.relics) if (r.state === 'Intact' && r.relicName) for (const i of r.rewards) (relics[i.itemName] ??= []).push([r.tier, r.relicName, i.chance]);
 const RARE = c => c > 20 ? 0 : c > 5 ? 1 : 2;
 function relicLines(name) {
   const l = (relics[name] || relics[name.replace(/ Blueprint$/, '')] || []).map(([t, n, c]) => [(ERA[t] || stop('모르는 성유물 ' + t)) + ' ' + n, RARE(c), dropped.includes(`"${t} ${n} Relic"`) ? 1 : 0]);
