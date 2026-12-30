@@ -326,7 +326,7 @@ function render() {
   if (h !== lastHash) filt = { q: '', r: '', o: false };
   app.innerHTML = s ? detail(s) : page ? page() : home();
   if (s) { document.getElementById('q').value = filt.q; document.getElementById('fr').value = filt.r; document.getElementById('fo').checked = filt.o; fillOffers(); }
-  document.title = (s ? nm(s) + ' | ' : { '#/materials': '승급 재료 | ', '#/wishlist': '위시리스트 | ', '#/settings': '설정 | ' }[h] || '') + '워프레임 신디케이트 트래커';
+  document.title = (s ? nm(s) + ' | ' : { '#/materials': '승급 재료 | ', '#/wishlist': '위시리스트 | ', '#/settings': '설정 | ' }[h] || '') + '워프레임 트래커';
   document.querySelectorAll('[data-nav]').forEach(n => (n.dataset.nav === (s ? '' : page ? h.slice(2) : 'home')) ? n.setAttribute('aria-current', 'page') : n.removeAttribute('aria-current'));
   side();
   if (h !== lastHash) { if (lastHash !== null) focusTop(); scrollTo(0, 0); } else { scrollTo(0, y); if (mark) { app.querySelector(mark)?.focus({ preventScroll: true }); if (!app.contains(document.activeElement)) { const b = a.dataset.id && app.querySelector(`button[data-id="${a.dataset.id}"]:not(:disabled)`); b ? b.focus({ preventScroll: true }) : focusTop(); } } }
@@ -402,7 +402,7 @@ document.addEventListener('click', e => {
     case 'pickall': return setMat({ pick: [] });
     case 'pick': { const on = mv.pick.includes(s.id); if (!on) setFold('p-' + s.id, true); return setMat({ pick: on ? mv.pick.filter(id => id !== s.id) : [...mv.pick, s.id] }); }
     case 'open': case 'close': app.querySelectorAll('[data-fold]').forEach(f => { f.open = b.dataset.act === 'open'; }); return;
-    case 'export': { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 1)], { type: 'application/json' })); a.download = `warframe-syndicates-${dayKey()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); return; }
+    case 'export': { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 1)], { type: 'application/json' })); a.download = `warframe-tracker-${dayKey()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); return; }
     case 'import': return document.getElementById('file').click();
     case 'reset': if (confirm('저장된 모든 기록을 지울까요?')) change(() => { state = normalize({}); }, '모든 기록을 지웠습니다.');
   }
