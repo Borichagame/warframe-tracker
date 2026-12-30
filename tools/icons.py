@@ -12,6 +12,8 @@ os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 tar = tarfile.open(fileobj=io.BytesIO(raw))
 R = lambda f: json.load(tar.extractfile(f'package/{f}.json'))
 I, E = R('ExportImages'), R('dict.en')
+NEW = json.load(open('tools/official.json', encoding='utf8')) # 묶음에 아직 없는 워프레임과 재료
+for p, h in NEW['icons'].values(): I[p] = {'contentHash': h}
 def find(icon):
     for k in (icon, (icon or '')[:-4] + '.jpg'):
         if I.get(k, {}).get('contentHash'): return k
@@ -48,6 +50,7 @@ while todo:
 for f in ('Resources', 'Gear'):
     for k, v in R('Export' + f).items():
         if k in seen and k not in item and find(v.get('icon')): item[k] = find(v['icon'])
+for k, (p, h) in NEW['icons'].items(): item[k] = p
 for k, v in R('ExportNightwave')['challenges'].items():
     ic = find(v.get('icon'))
     if ic: act[k.split('/')[-1].lower()] = ic
@@ -69,7 +72,7 @@ for n, ic in OWN.items():
     else: print('이미지 없음:', n, [k for k in I if 'redit' in k and 'contentHash' in I[k]][:12] if n == 'credits' else ic)
 for v in R('ExportRelics').values():
     if v.get('era') and find(v.get('icon')): own.setdefault(v['era'], find(v['icon']))
-BIG = {item[k] for k, v in R('ExportWarframes').items() if v.get('productCategory') == 'Suits' and k in item} # 워프레임 화면에서 크게 보여 준다
+BIG = {item[k] for k, v in R('ExportWarframes').items() if v.get('productCategory') == 'Suits' and k in item} | {NEW['icons'][k][0] for k in NEW['warframes']} # 워프레임 화면에서 크게 보여 준다
 def get(ic):
     want = I[ic]['contentHash']; cache = os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])) if os.path.isabs(sys.argv[1]) else '.', 'icons', want + ic[-4:])
     b = open(cache, 'rb').read() if os.path.exists(cache) else None

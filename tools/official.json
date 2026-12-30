@@ -1,0 +1,312 @@
+{
+ "source": {
+  "https://content.warframe.com/PublicExport/Manifest/ExportRecipes_en.json!00_pMwi+8-0wKYeOrAXqp72qw": "sha256-998e6cb0bd1cf5f8e9c1ff9f85292f33483523432b679fc60daee6a97f0b0eff",
+  "https://content.warframe.com/PublicExport/Manifest/ExportResources_en.json!00_caOBK2DVQxDnYmv-fT2d8Q": "sha256-69e35bf95c14f2f2e9a5a2fb3b23604f2965925f540c9528ac066423f7653d87",
+  "https://content.warframe.com/PublicExport/Manifest/ExportResources_ko.json!00_TwDI-BNjt94nkRMEWP5e+w": "sha256-f290200d7119edcaad73dbcc47977d8e18ab7bad777abcf6cd9da624dcfa1d6f",
+  "https://content.warframe.com/PublicExport/Manifest/ExportWarframes_en.json!00_-o+iVPTB1PNWoj1nuo00qw": "sha256-839464ac2e42883711431e950403ffda7f8136ae297c9cb644bf39284f6b6107",
+  "https://content.warframe.com/PublicExport/Manifest/ExportWarframes_ko.json!00_OAXfvh+3vhEY-7o5YwRFnw": "sha256-e7e6afabdefcf857b10842bd6c5b7f73cab93ccf472d57626018eab331f5d02e",
+  "https://content.warframe.com/PublicExport/Manifest/ExportKeys_ko.json!00_HrxCIkXT0BM0kR2GOYwSYg": "sha256-7595f11727b850193ed4fd2865625055353e234acd67de82090130727b0f0d06",
+  "https://content.warframe.com/PublicExport/Manifest/ExportManifest.json!00_ehMKQnsEgivLa9zKMNr0HQ": "sha256-f5094baef2765ee4a9c629d8fee53b75f199c4d7398281d0fd912e4ff57e421a"
+ },
+ "warframes": {
+  "/Lotus/Powersuits/PaxDuviricus/KullervoPrime": {
+   "en": "Kullervo Prime",
+   "ko": "쿨레르보 프라임",
+   "abilities": [
+    "라스풀 어드밴스",
+    "레컴펜스",
+    "콜렉티브 커스",
+    "스톰 오브 우코"
+   ]
+  },
+  "/Lotus/Powersuits/Brysko/Brysko": {
+   "en": "Brysko",
+   "ko": "브리스코",
+   "abilities": [
+    "데드맨즈 핸드",
+    "테이크다운",
+    "블러드 갬빗",
+    "코어크래커"
+   ]
+  }
+ },
+ "recipes": {
+  "/Lotus/Types/Recipes/WarframeRecipes/KullervoPrimeBlueprint": {
+   "resultType": "/Lotus/Powersuits/PaxDuviricus/KullervoPrime",
+   "buildPrice": 25000,
+   "buildTime": 259200,
+   "ingredients": [
+    {
+     "ItemType": "/Lotus/Types/Recipes/WarframeRecipes/KullervoPrimeHelmetComponent",
+     "ItemCount": 1
+    },
+    {
+     "ItemType": "/Lotus/Types/Recipes/WarframeRecipes/KullervoPrimeChassisComponent",
+     "ItemCount": 1
+    },
+    {
+     "ItemType": "/Lotus/Types/Recipes/WarframeRecipes/KullervoPrimeSystemsComponent",
+     "ItemCount": 1
+    },
+    {
+     "ItemType": "/Lotus/Types/Items/MiscItems/OrokinCell",
+     "ItemCount": 5
+    }
+   ]
+  },
+  "/Lotus/Types/Recipes/WarframeRecipes/KullervoPrimeHelmetBlueprint": {
+   "resultType": "/Lotus/Types/Recipes/WarframeRecipes/KullervoPrimeHelmetComponent",
+   "buildPrice": 15000,
+   "buildTime": 43200,
+   "ingredients": [
+    {
+     "ItemType": "/Lotus/Types/Items/MiscItems/ArgonCrystal",
+     "ItemCount": 2
+    },
+    {
+     "ItemType": "/Lotus/Types/Items/MiscItems/Cryotic",
+     "ItemCount": 600
+    },
+    {
+     "ItemType": "/Lotus/Types/Items/MiscItems/Circuits",
+     "ItemCount": 1100
+    },
+    {
+     "ItemType": "/Lotus/Types/Items/MiscItems/Nanospores",
+     "ItemCount": 4975
+    }
+   ]
+  },
+  "/Lotus/Types/Recipes/WarframeRecipes/KullervoPrimeChassisBlueprint": {
+   "resultType": "/Lotus/Types/Recipes/WarframeRecipes/KullervoPrimeChassisComponent",
+   "buildPrice": 15000,
+   "buildTime": 43200,
+   "ingredients": [
+    {
+     "ItemType": "/Lotus/Types/Items/MiscItems/Tellurium",
+     "ItemCount": 2
+    },
+    {
+     "ItemType": "/Lotus/Types/Items/MiscItems/Plastids",
+     "ItemCount": 450
+    },
+    {
+     "ItemType": "/Lotus/Types/Items/MiscItems/PolymerBundle",
+     "ItemCount": 1425
+    },
+    {
+     "ItemType": "/Lotus/Types/Items/MiscItems/AlloyPlate",
+     "ItemCount": 5500
+    }
+   ]
+  },
+  "/Lotus/Types/Recipes/WarframeRecipes/KullervoPrimeSystemsBlueprint": {
+   "resultType": "/Lotus/Types/Recipes/WarframeRecipes/KullervoPrimeSystemsComponent",
+   "buildPrice": 15000,
+   "buildTime": 43200,
+   "ingredients": [
+    {
+     "ItemType": "/Lotus/Types/Items/MiscItems/Alertium",
+     "ItemCount": 2
+    },
+    {
+     "ItemType": "/Lotus/Types/Items/MiscItems/Neurode",
+     "ItemCount": 3
+    },
+    {
+     "ItemType": "/Lotus/Types/Items/MiscItems/Rubedo",
+     "ItemCount": 1250
+    },
+    {
+     "ItemType": "/Lotus/Types/Items/MiscItems/Salvage",
+     "ItemCount": 3800
+    }
+   ]
+  },
+  "/Lotus/Types/Recipes/WarframeRecipes/Brysko/BryskoBlueprint": {
+   "resultType": "/Lotus/Powersuits/Brysko/Brysko",
+   "buildPrice": 25000,
+   "buildTime": 259200,
+   "ingredients": [
+    {
+     "ItemType": "/Lotus/Types/Recipes/WarframeRecipes/Brysko/BryskoHelmetComponent",
+     "ItemCount": 1
+    },
+    {
+     "ItemType": "/Lotus/Types/Recipes/WarframeRecipes/Brysko/BryskoChassisComponent",
+     "ItemCount": 1
+    },
+    {
+     "ItemType": "/Lotus/Types/Recipes/WarframeRecipes/Brysko/BryskoSystemsComponent",
+     "ItemCount": 1
+    },
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceChimericDistillate",
+     "ItemCount": 10
+    }
+   ]
+  },
+  "/Lotus/Types/Recipes/WarframeRecipes/Brysko/BryskoHelmetBlueprint": {
+   "resultType": "/Lotus/Types/Recipes/WarframeRecipes/Brysko/BryskoHelmetComponent",
+   "buildPrice": 15000,
+   "buildTime": 43200,
+   "ingredients": [
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceSentientVitalizer",
+     "ItemCount": 1010
+    },
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceLastbloomSignet",
+     "ItemCount": 150
+    },
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceUniversalAmniotika",
+     "ItemCount": 50
+    },
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceHiveDrownedCore",
+     "ItemCount": 250
+    }
+   ]
+  },
+  "/Lotus/Types/Recipes/WarframeRecipes/Brysko/BryskoChassisBlueprint": {
+   "resultType": "/Lotus/Types/Recipes/WarframeRecipes/Brysko/BryskoChassisComponent",
+   "buildPrice": 15000,
+   "buildTime": 43200,
+   "ingredients": [
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceHydraulysticFluid",
+     "ItemCount": 80
+    },
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceLastbloomSignet",
+     "ItemCount": 40
+    },
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceHiveDrownedCore",
+     "ItemCount": 150
+    },
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauPerita/Resources/TauPeritaResourceUncommon",
+     "ItemCount": 80
+    }
+   ]
+  },
+  "/Lotus/Types/Recipes/WarframeRecipes/Brysko/BryskoSystemsBlueprint": {
+   "resultType": "/Lotus/Types/Recipes/WarframeRecipes/Brysko/BryskoSystemsComponent",
+   "buildPrice": 15000,
+   "buildTime": 43200,
+   "ingredients": [
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceSentientVitalizer",
+     "ItemCount": 300
+    },
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceUniversalAmniotika",
+     "ItemCount": 120
+    },
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceHiveDrownedCore",
+     "ItemCount": 200
+    },
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauPerita/Resources/TauPeritaResourceUncommon",
+     "ItemCount": 80
+    }
+   ]
+  }
+ },
+ "resources": {
+  "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceSentientVitalizer": {
+   "en": "Sentient Vitalizer",
+   "ko": "센티언트 바이탈라이저",
+   "where": "포르낙스의 의뢰 및 미션 (타우)"
+  },
+  "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceLastbloomSignet": {
+   "en": "Lastbloom Signet",
+   "ko": "마지막 꽃 인장",
+   "where": "포르낙스의 의뢰 및 미션 (타우)"
+  },
+  "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceUniversalAmniotika": {
+   "en": "Universal Amniotika",
+   "ko": "공용 암니오티카",
+   "where": "포르낙스의 의뢰 및 미션 (타우)"
+  },
+  "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceHiveDrownedCore": {
+   "en": "Hive-Drowned Core",
+   "ko": "무리 수몰 코어",
+   "where": "포르낙스의 벌치 및 무리 수몰 적들 (타우)"
+  },
+  "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceHydraulysticFluid": {
+   "en": "Hydraulystic Fluid",
+   "ko": "하이드롤리스트 유액",
+   "where": "포르낙스의 의뢰 및 미션 (타우)"
+  },
+  "/Lotus/Types/Gameplay/TauPerita/Resources/TauPeritaResourceUncommon": {
+   "en": "Distilled Lashali",
+   "ko": "증류된 라샬리",
+   "where": "페리타 미션 (타우)"
+  },
+  "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceChimericDistillate": {
+   "en": "Chimeric Distillate",
+   "ko": "키메라 증류액",
+   "where": "포르낙스의 의뢰 및 미션 (타우)"
+  }
+ },
+ "icons": {
+  "/Lotus/Powersuits/PaxDuviricus/KullervoPrime": [
+   "/Lotus/Interface/Icons/StoreIcons/Primes/KullervoPrime.png",
+   "00_Cyj+3EgSYtiSFiJbWv+Q4w"
+  ],
+  "/Lotus/Powersuits/Brysko/Brysko": [
+   "/Lotus/Interface/Icons/StoreIcons/Warframes/Brysko.png",
+   "00_ZUcUs0mAIzS3v9iyfK2AhA"
+  ],
+  "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceSentientVitalizer": [
+   "/Lotus/Interface/Icons/StoreIcons/Resources/TauFornax/TauFornaxResourceSentientVitalizer.png",
+   "00_Vczd-nQCNSLWsJE1uJGbsg"
+  ],
+  "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceLastbloomSignet": [
+   "/Lotus/Interface/Icons/StoreIcons/Resources/TauFornax/TauFornaxResourceLastbloomSignet.png",
+   "00_0JR3BRHVJQbLnYJQaEiWBQ"
+  ],
+  "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceUniversalAmniotika": [
+   "/Lotus/Interface/Icons/StoreIcons/Resources/TauFornax/TauFornaxResourceUniversalAmniotika.png",
+   "00_E1MICMdvlx4sRNM96ItcHw"
+  ],
+  "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceHiveDrownedCore": [
+   "/Lotus/Interface/Icons/StoreIcons/Resources/TauFornax/TauFornaxResourceHiveDrownedCore.png",
+   "00_bI6ZMJUxiCzJ1vmiO9kVuA"
+  ],
+  "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceHydraulysticFluid": [
+   "/Lotus/Interface/Icons/StoreIcons/Resources/TauFornax/TauFornaxResourceHydraulysticFluid.png",
+   "00_t4pO0SaM7F5jXMCO1O5sJQ"
+  ],
+  "/Lotus/Types/Gameplay/TauPerita/Resources/TauPeritaResourceUncommon": [
+   "/Lotus/Interface/Icons/StoreIcons/Resources/TauPerita/TauPeritaResourceUncommon.png",
+   "00_JwAbmldqbjPtvBFZcLoxsA"
+  ],
+  "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceChimericDistillate": [
+   "/Lotus/Interface/Icons/StoreIcons/Resources/TauFornax/TauFornaxResourceChimericDistillate.png",
+   "00_gv+i2tcMGSDod96LC3zp5A"
+  ]
+ },
+ "brysko": {
+  "helminth": 0,
+  "quest": "타우",
+  "bounty": {
+   "Neuroptics": "Lastbloom Lounge",
+   "Systems": "Manifold 90-BF",
+   "Chassis": "Elder Rustgarden"
+  },
+  "level": "55~90",
+  "chance": [
+   13.16,
+   13.89
+  ],
+  "source": [
+   "https://www.warframe.com/en/patch-notes/pc/45-0-0",
+   "https://www.warframe.com/droptables (2026-12-16)"
+  ]
+ }
+}

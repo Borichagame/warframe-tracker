@@ -1,4 +1,4 @@
-// 워프레임의 설계도·부품 얻는 곳과 제작 재료 frames.js를 만든다. 두 원본의 해시가 아래 값과 다르면 멈춘다.
+// 워프레임의 설계도·부품 얻는 곳과 제작 재료 frames.js를 만든다. 원본의 해시가 아래 값과 다르면 멈춘다.
 // 사용: node tools/frames.mjs <warframe-public-export-plus-0.6.16.tgz> <warframe-drop-data의 all.json>
 import fs from 'node:fs';
 import os from 'node:os';
@@ -18,6 +18,12 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'wfframes-'));
 execFileSync('tar', ['-xzf', path.basename(tgz), '-C', path.relative(path.dirname(tgz), tmp).replaceAll('\\', '/')], { cwd: path.dirname(tgz) });
 const R = f => JSON.parse(fs.readFileSync(path.join(tmp, 'package', f + '.json'), 'utf8')), E = R('dict.en'), K = R('dict.ko'), J = JSON.parse(raw);
 const [W, C, RG, RW, V, KY, X, A, DJ] = ['Warframes', 'Recipes', 'Regions', 'Rewards', 'Vendors', 'Keys', 'Resources', 'Abilities', 'DojoRecipes'].map(f => R('Export' + f));
+// 묶음보다 새로운 워프레임은 공식 자료에서 뽑아 둔 official.json으로 채운다. 묶음에 이미 들어왔으면 멈춰서 지우게 한다
+const NEW = JSON.parse(fs.readFileSync(new URL('official.json', import.meta.url), 'utf8')), BR = NEW.brysko;
+const say = (en, ko) => { const k = 'official/' + en; E[k] = en; K[k] = ko; return k; };
+for (const [u, w] of Object.entries(NEW.warframes)) { if (W[u]) stop('묶음에 이미 있음, official.json에서 뺄 것: ' + w.en); W[u] = { name: say(w.en, w.ko), productCategory: 'Suits', variantType: / Prime$/.test(w.en) ? 'VT_PRIME' : 'VT_NORMAL', abilities: [] }; }
+for (const [u, r] of Object.entries(NEW.recipes)) C[u] = { ...r, excludeFromMarket: true };
+for (const [u, r] of Object.entries(NEW.resources)) X[u] = { name: say(r.en, r.ko), description: say(r.en + ' where', '획득 장소: ' + r.where) };
 const LICENSE = fs.readFileSync(path.join(tmp, 'package', 'LICENSE'), 'utf8').match(/Copyright.*/)[0].trim();
 fs.rmSync(tmp, { recursive: true });
 const box = { window: {} }; vm.runInNewContext(fs.readFileSync(path.join(root, 'data.js'), 'utf8'), box);
@@ -46,6 +52,7 @@ for (const t of J.transientRewards) for (const i of t.rewards) add(i.itemName, '
 for (const b of J.blueprintLocations) for (const e of b.enemies) add(b.itemName, 'enemy', e.enemyName, '', e.chance * e.enemyBlueprintDropChance / 100);
 const JOB = { cetusBountyRewards: '시터스 의뢰', solarisBountyRewards: '포르투나 의뢰', deimosRewards: '네크랄리스크 의뢰', zarimanRewards: '자리만 의뢰', entratiLabRewards: '카비아 의뢰', hexRewards: '헥스 의뢰' };
 for (const [k, t] of Object.entries(JOB)) for (const b of J[k]) for (const [rot, l] of Object.entries(b.rewards)) for (const i of l || []) add(i.itemName, 'job', t, rot, i.chance, b.bountyLevel);
+for (const [k, hub] of Object.entries(BR.bounty)) for (const c of BR.chance) add(`Brysko ${k} Blueprint`, 'tau', hub, '', c);
 const pct = l => { const a = Math.min(...l), b = Math.max(...l), f = n => +n.toFixed(2); return a === b ? f(a) + '%' : `${f(a)}~${f(b)}%`; };
 const BOSS = { Fossa: '자칼', Oro: '베이 헥', War: '레크 크릴', Themisto: '알라드 V', Tethys: '사가스 럭 장군', Titania: '틸 레거', Psamathe: '하이에나 무리', Hades: '앰뷸라스', Exta: '레크 크릴과 캡틴 보어', Merrow: '켈라 드 싸임', Naamah: '랩터', Iliad: '서전트', Magnacidium: '레펜티스', 'The Ropalolyst': '로팔로리스트' };
 const nodeText = (pl, nd) => { const [p, n] = place(pl, nd); return pl === 'Sanctuary' ? '' : `${p} ${n}`; };
@@ -69,7 +76,8 @@ function dropLines(name) {
       const lv = b.match(/(\d+) - (\d+)/); if (/Plague Star/.test(b)) { put('ps', '플레이그 스타 작전', '행사 기간에만', ch); continue; }
       const nar = /^Caliban/.test(name);
       put(a, nar ? `나르메르 의뢰` : a, `${nar ? a.split(' ')[0] + ' ' : ''}레벨 ${lv[1]}${lv[1] === lv[2] ? ' (강철의 길)' : '~' + lv[2]}`, ch);
-    } else if (/^Void Storm/.test(a)) put('storm', '보이드 폭풍 (레일잭 균열)', STORM[a.match(/\((.*)\)/)[1]] + ' 프록시마', ch);
+    } else if (t === 'tau') put('tau', '포르낙스 의뢰', `${a}, 레벨 ${BR.level} (타우)`, ch);
+    else if (/^Void Storm/.test(a)) put('storm', '보이드 폭풍 (레일잭 균열)', STORM[a.match(/\((.*)\)/)[1]] + ' 프록시마', ch);
     else if (/^Nokko/.test(a)) put('nokko', '포르투나 지하 광산 의뢰', '', ch, rot);
     else { const o = ODD[a] || stop('모르는 곳 ' + a); put(a, o[0] + (rot && !/Isle|섬을|그라넘/.test(o[0]) ? ` ${rot} 보상` : ''), o[1], ch); }
   }
@@ -88,6 +96,7 @@ for (const [k, o] of Object.entries(KY)) {
   if (/GrendelKey/.test(k)) { for (const id of ids) quest[id] = [`‘${K[o.name]}’ 미션 (유로파)`, '로케이터는 아비터즈 오브 헥시스에게서 바이터스 에센스 25개로 교환', '']; continue; }
   if (chain && K[chain.name]) for (const id of ids) quest[id] ??= [`퀘스트 ‘${K[chain.name]}’`, '', ''];
 }
+for (const u of Object.keys(NEW.recipes)) if (/BryskoBlueprint$/.test(u)) quest[u] = [`퀘스트 ‘${BR.quest}’`, '', ''];
 const LAB = n => n === 'Yareli' ? '벤트키드 맞춤 연구소' : n === 'Dagath' ? '다가스 할로우' : '텐노 연구소';
 const synOffer = {}; for (const s of SYN) for (const o of s.offers) (synOffer[o[0]] ??= []).push([s, o]);
 const JUNCTION = { Neuroptics: '천왕성', Chassis: '해왕성', Systems: '명왕성' };
@@ -144,6 +153,7 @@ for (const [id, v] of Object.entries(W)) {
   const f = { en, ko, i: key(id) };
   const ab = Object.values(C).filter(r => r.secretIngredientAction === 'SIA_WARFRAME_ABILITY' && r.secretIngredients?.some(x => x.ItemType === id)).map(r => {
     const a = v.abilities?.find(a => (a.uniqueName || a) === r.resultType) || A[r.resultType]; return a && clean(K[a.name]); }).filter(Boolean);
+  if (en === 'Brysko') ab.push(NEW.warframes[id].abilities[BR.helminth]);
   if (kind === 'n') { if (!ab.length) stop('헬민스 능력 없음 ' + en); f.h = ab.join(' 또는 '); }
   if (rid && kind !== 'u') {
     f.b = part(rid, id, '');
@@ -174,9 +184,9 @@ if (!q) stop('모르는 부품 ' + g.ItemType);
 for (const [k, v] of Object.entries(base)) { if (!v.n) stop('기본형 없음 ' + k); frames.push([v.n, ...(v.p ? [v.p] : []), ...(v.u ? [v.u] : [])]); }
 frames.sort((a, b) => a[0].ko.localeCompare(b[0].ko, 'ko'));
 if (gap.length) console.log('출처를 못 찾음:', gap.join(', ')); if (lost.size) console.log('지도에 없는 곳을 쓴 수', lost.size);
-const out = `/* tools/frames.mjs가 만든 파일. 원본: ${SRC} (MIT, ${LICENSE}) sha512-${SHA512}, ${DROP} (MIT, WFCD) sha256-${DROP256}. 이름의 권리는 Digital Extremes에 있음. */\nwindow.WF_FRAMES=${JSON.stringify({ f: frames, m: mats })};\n`;
+const out = `/* tools/frames.mjs가 만든 파일. 원본: ${SRC} (MIT, ${LICENSE}) sha512-${SHA512}, ${DROP} (MIT, WFCD) sha256-${DROP256}, tools/official.json. 이름의 권리는 Digital Extremes에 있음. */\nwindow.WF_FRAMES=${JSON.stringify({ f: frames, m: mats })};\n`;
 fs.writeFileSync(path.join(root, 'frames.js'), out);
 const f = path.join(root, 'assets.json'), list = JSON.parse(fs.readFileSync(f, 'utf8'));
-list['frames.js'] = { sha256: sum('sha256', out, 'hex'), source: `npm:warframe-public-export-plus@0.6.16 (sha512-${SHA512})와 ${DROP} (sha256-${DROP256})에서 tools/frames.mjs로 만듦` };
+list['frames.js'] = { sha256: sum('sha256', out, 'hex'), source: `npm:warframe-public-export-plus@0.6.16 (sha512-${SHA512})와 ${DROP} (sha256-${DROP256}), 게임사 공식 자료(tools/official.json에 주소와 해시)에서 tools/frames.mjs로 만듦` };
 fs.writeFileSync(f, '{\n' + Object.entries(list).map(([k, v]) => `${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n') + '\n}\n');
 console.log('워프레임', frames.length, '재료', mats.length, '크기', out.length);
