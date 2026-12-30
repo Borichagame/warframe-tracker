@@ -1,0 +1,88 @@
+"""할 일과 상인·얼럿에 쓰는 공식 이미지를 받아 img/에 담고 icons.js를 만든다.
+원본 묶음은 sha512, 이미지는 게임사가 목록에 적어 둔 내용 해시(MD5)로 확인하고, 다르면 멈춘다.
+사용: python -I -X utf8 tools/icons.py <warframe-public-export-plus-0.6.16.tgz>   (Pillow 필요)"""
+import base64, hashlib, io, json, os, re, sys, tarfile, time, urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from PIL import Image
+SHA512 = 'p2JQSgFkc+qDLDMcTg8AOhpBVQ+1B1eKdEIlP37GExeDsxXG5FFfy8iNEtuWyHu6YCTYLYiB9T10LB3UQ7Q+zA=='
+HOST, TAG = 'https://content.warframe.com/PublicExport', 'tools/icons.py'
+raw = open(sys.argv[1], 'rb').read()
+if base64.b64encode(hashlib.sha512(raw).digest()).decode() != SHA512: sys.exit('원본 해시가 다릅니다. 멈춥니다.')
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+tar = tarfile.open(fileobj=io.BytesIO(raw))
+R = lambda f: json.load(tar.extractfile(f'package/{f}.json'))
+I, E = R('ExportImages'), R('dict.en')
+def find(icon):
+    for k in (icon, (icon or '')[:-4] + '.jpg'):
+        if I.get(k, {}).get('contentHash'): return k
+def key(s):  # live.js의 nameKey와 같아야 한다
+    x = 2166136261
+    for c in s: x = (x ^ ord(c)) * 16777619 & 0xffffffff
+    r = ''
+    while x: x, d = divmod(x, 36); r = '0123456789abcdefghijklmnopqrstuvwxyz'[d] + r
+    return r or '0'
+item, act, own = {}, {}, {}
+SPECIAL = re.compile(r"VoidTrader|Baro|Prisma|Prime|Ki'?teer", re.I)
+PICK = {'Weapons': None, 'Warframes': None, 'Sentinels': None, 'Arcanes': None, 'Relics': re.compile('Bronze$'), 'Bundles': re.compile('MegaPrimeVault'),
+        'Resources': re.compile(r'MiscItems|/Research/|Recipes/|TauPerita|HighMoon|' + SPECIAL.pattern, re.I), 'Customs': SPECIAL, 'Flavour': SPECIAL, 'Gear': SPECIAL, 'Upgrades': re.compile('/Expert/')}
+for f, rx in PICK.items():
+    for k, v in R('Export' + f).items():
+        ic = find(v.get('icon'))
+        if ic and (not rx or rx.search(k) or (f != 'Relics' and (rx.search(ic) or rx.search(E.get(v.get('name'), ''))))): item[k] = ic
+for k, v in R('ExportRecipes').items():
+    if k not in item and v.get('resultType') in item: item[k] = item[v['resultType']]
+for k, v in R('ExportNightwave')['challenges'].items():
+    ic = find(v.get('icon'))
+    if ic: act[k.split('/')[-1].lower()] = ic
+P = '/Lotus/Interface/Icons/'; S = P + 'StoreIcons/'; G = '/Lotus/Interface/Graphics/Helminth/ArchonShards/ArchonShard'
+OWN = dict(sortie=P + 'Episodes/Hardcore/Sortie.png', nwday=P + 'Player/NoraNightGlyphB.png', nwweek=P + 'Player/NoraNightGlyphB.png', incursion=S + 'Currency/SteelEssence.png',
+  focus=S + 'Operator/FocusLenses/FocusLensMadurai.png', simaris=P + 'Player/Syndicates/CephalonSimarisAvatar.png', archon=P + 'Episodes/Hardcore/ArchonHunter.png',
+  netracell=S + 'MiscItems/WeaponsArcaneMelee.png', deep=G + 'AmarMythicGlow.png', temporal=G + 'BorealMythicGlow.png', circuit=S + 'Resources/Duviri/DuviriWyrmsoul.png',
+  circuithard=P + 'Episodes/Hardcore/CompleteSteelPathMissions.png', descendia=P + 'Player/StarDaysRoatheGlyph.png', calendar=P + 'Player/1999Aoi.png', maroo=P + 'Player/GlyphComic05.png',
+  clem=P + 'Player/GlyphClem.png', teshin=P + 'Player/VEDTeshin.png', palladino=S + 'Consumables/RivenFragment.png', bird3=P + 'Player/EventGlyphCaviaBirdThree.png',
+  yonta=S + 'Resources/Zariman/ZarimanDogTagRare.png', acrithis=S + 'Captura/Duviri/DuviriDragonArena.png', syndicate=P + 'Episodes/Weekly/SyndicateDailies.png',
+  baro=P + 'Player/BaroKiteerAvatar.png', varzia=S + 'MarketBundles/MegaPrimeVault/Varzia.png', darvo=S + 'ShipDecos/Bobbleheads/BobbleheadDarvo.png',
+  duviri=S + 'Cosmetics/Sigils/DuviriDragonSigil.png', Omnia=P + 'Episodes/Weekly/UnlockRelics.png', credits=S + 'Currency/GenericCreditIcon.png',
+  syndmission=P + 'Episodes/Weekly/SyndicateDailies.png', firstwin=S + 'Currency/GenericCreditIcon.png', kim=P + 'Player/AmirPixelGlyph.png', tauincursion=S + 'Resources/Tau/TwelveResourceCurrencyItem.png',
+  acrithisday=S + 'Captura/Duviri/DuviriDragonArena.png', marie=P + 'Player/TennobaumMarieGlyph.png', descendiahard=P + 'Player/StarDaysRoatheGlyph.png', icebind=S + 'PlayerShip/Railjack/HoodOrnament/CryobellHoodOrnament.png',
+  invigoration=S + 'Resources/CraftingComponents/InfestedFoundryArchonShardUpgradeFeatureItem.png', eximus=S + 'Gear/Spawners/SurgeEximusBall.png', clan=S + 'Cosmetics/Sigils/ClanSigilBasic.png', kaya=S + 'Resources/1999Wf/PixChip.png',
+  natahgasa=S + 'Resources/CraftingComponents/OmegaForma.png', catulast=S + 'Currency/Aya.png', kuvashop=S + 'Resources/EntropicKuva.png', kdrive=S + 'Hoverboard/Scrawl/HoverboardStickerA.png', ticker=P + 'Player/StarDaysTicker2023512.png')
+for n, ic in OWN.items():
+    if find(ic): own[n] = find(ic)
+    else: print('이미지 없음:', n, [k for k in I if 'redit' in k and 'contentHash' in I[k]][:12] if n == 'credits' else ic)
+for v in R('ExportRelics').values():
+    if v.get('era') and find(v.get('icon')): own.setdefault(v['era'], find(v['icon']))
+def get(ic):
+    want = I[ic]['contentHash']; cache = os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])) if os.path.isabs(sys.argv[1]) else '.', 'icons', want + ic[-4:])
+    b = open(cache, 'rb').read() if os.path.exists(cache) else None
+    for n in range(3):
+        if b is not None: break
+        try: b = urllib.request.urlopen(urllib.request.Request(f'{HOST}{ic}!{want}', headers={'User-Agent': 'Mozilla/5.0'}), timeout=30).read()
+        except OSError:
+            if n == 2: raise
+            time.sleep(1 + n)
+    if '00_' + base64.b64encode(hashlib.md5(b).digest()).decode().rstrip('=').replace('/', '-') != want: raise SystemExit('해시 다름: ' + ic)
+    if not os.path.exists(cache): os.makedirs(os.path.dirname(cache), exist_ok=True); open(cache, 'wb').write(b)
+    im = Image.open(io.BytesIO(b)).convert('RGBA'); im.thumbnail((112, 112), Image.LANCZOS)
+    o = io.BytesIO(); im.save(o, 'WEBP', quality=78, method=6); return ic, o.getvalue()
+need = sorted({*item.values(), *act.values(), *own.values()}); print('이미지', len(need), flush=True)
+with ThreadPoolExecutor(16) as x: got = list(x.map(get, need))
+assets = json.load(open('assets.json', encoding='utf8'))
+for f in [f for f, a in assets.items() if TAG in a['source']]:
+    del assets[f]
+    if f.startswith('img/') and os.path.exists(f): os.remove(f)
+files, idx, size = [], {}, 0
+for ic, b in got:
+    h = hashlib.sha256(b).hexdigest(); n = h[:16]
+    if n not in files: files.append(n); size += len(b); open(f'img/{n}.webp', 'wb').write(b)
+    idx[ic] = files.index(n)
+    assets.setdefault(f'img/{n}.webp', {'sha256': h, 'source': f'{HOST}{ic}!{I[ic]["contentHash"]} ({TAG}로 줄임)'})
+m = {}
+for k, ic in item.items():
+    if m.setdefault(key(k), idx[ic]) != idx[ic]: sys.exit('키 충돌 ' + k)
+js = json.dumps({'f': files, 'm': m, 'a': {k: idx[v] for k, v in act.items()}, 't': {k: idx[v] for k, v in own.items()}}, separators=(',', ':'), ensure_ascii=False)
+out = f'/* {TAG}가 만든 파일. img/의 webp 이름(내용의 SHA-256 앞 16자리)과 쓰는 곳. 원본 주소는 assets.json. 이미지의 권리는 Digital Extremes에 있음. */\nwindow.WF_ICONS={js};\n'.encode()
+open('icons.js', 'wb').write(out)
+assets['icons.js'] = {'sha256': hashlib.sha256(out).hexdigest(), 'source': f'npm:warframe-public-export-plus@0.6.16 (sha512-{SHA512})에서 {TAG}로 만듦'}
+open('assets.json', 'w', encoding='utf8', newline='').write('{\n' + ',\n'.join(json.dumps(k) + ': ' + json.dumps(v, ensure_ascii=False, separators=(',', ':')) for k, v in assets.items()) + '\n}\n')
+print('파일', len(files), f'{size / 1e6:.1f}MB', 'icons.js', len(out))
