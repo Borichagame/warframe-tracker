@@ -1,0 +1,401 @@
+'use strict';
+const D = window.WF_DATA, MAT = window.WF_MAT, KEY = 'wf-syndicate-tracker-v1', FACTION = 'faction';
+for (const s of D.syn) s.offers.forEach((o, i) => { // o[5]: 보상 이미지 주소
+  const f = window.WF_IMG.f[window.WF_IMG.m[s.id][i]], n = encodeURIComponent(f.replace('!', '')).replace(/'/g, '%27') + '.png';
+  o[5] = 'https://wiki.warframe.com/images/' + (f.endsWith('!') ? n : `thumb/${n}/96px-${n}`);
+});
+const SYN = Object.fromEntries(D.syn.map(s => [s.id, s]));
+const app = document.getElementById('app');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Number(n).toLocaleString('ko-KR');
+const int = (v, lo, hi) => Math.min(hi, Math.max(lo, Math.trunc(Number(v)) || 0));
+const nm = s => s.ko || s.en;
+const itemName = n => D.items[n] || n;
+const curName = c => c ? (D.cur[c] || c) : '평판';
+const dayKey = () => new Date().toISOString().slice(0, 10);
+const weekKey = () => { const d = new Date(); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); };
+const offKey = (s, o) => s.id + '|' + o[0] + '|' + o[2] + '|' + o[4];
+
+/* ---------- 상태 ---------- */
+const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+function normalize(raw) {
+  raw = obj(raw);
+  const st = { v: 1, mr: int(raw.mr ?? 0, 0, 40), day: typeof raw.day === 'string' ? raw.day : dayKey(), daily: {}, syn: {}, inv: {}, own: {}, wish: {}, relations: raw.relations !== false };
+  for (const s of D.syn) {
+    const r = obj(obj(raw.syn)[s.id]), lv = s.ranks.map(x => x.r);
+    const rank = lv.length ? int(r.rank ?? Math.max(0, lv[0]), lv[0], lv.at(-1)) : 0;
+    const x = { rank, standing: 0, hide: !!r.hide, joined: !!r.joined || rank !== 0, week: typeof r.week === 'string' ? r.week : '', shroom: int(r.shroom, 0, 16) };
+    if (typeof r.on === 'boolean') x.on = r.on;
+    x.standing = int(r.standing, ...range(s, x)); st.syn[s.id] = x;
+  }
+  for (const k of [FACTION, ...D.syn.map(s => s.id)]) st.daily[k] = int(obj(raw.daily)[k], 0, 1e6);
+  for (const [k, v] of Object.entries(obj(raw.inv))) if (k in D.items && v > 0) st.inv[k] = int(v, 0, 1e9);
+  const keys = new Set(D.syn.flatMap(s => s.offers.map(o => offKey(s, o))));
+  for (const f of ['own', 'wish']) for (const k of Object.keys(obj(raw[f]))) if (keys.has(k)) st[f][k] = 1;
+  return st;
+}
+let state, undoState = null, storageOK = true, pressing = false, renderLater = false;
+function load() { try { state = normalize(JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { state = normalize({}); } rollover(); }
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); storageOK = true; }
+  catch { if (storageOK) toast('브라우저 저장소에 저장하지 못했습니다. 설정에서 백업 파일을 받아 두세요.'); storageOK = false; }
+}
+function rollover() {
+  if (state.day === dayKey()) return false;
+  state.day = dayKey(); for (const k in state.daily) state.daily[k] = 0;
+  save(); return true;
+}
+function change(fn, msg) {
+  rollover(); undoState = JSON.stringify(state);
+  const extra = fn(); save(); pressing ? renderLater = true : render(); if (msg || extra) toast(extra || msg, true);
+}
+
+/* ---------- 평판 계산 ---------- */
+const cap = () => 16000 + state.mr * 500;
+const pool = s => s.cat === 'faction' ? FACTION : s.id;
+const left = s => Math.max(0, cap() - state.daily[pool(s)]);
+// 진행 중: 직접 정했으면 그대로, 아니면 기록이 있는지로 판단 (칼의 주둔지는 1등급에서 시작)
+const active = s => { const x = state.syn[s.id]; return x.on ?? (s.id === 'kahl' ? x.rank > 1 || !!x.week : x.joined || x.rank > 0 || x.shroom > 0 || (s.cat !== 'faction' && x.standing > 0)); };
+const maxRank = s => s.ranks.length ? s.ranks.at(-1).r : 0;
+function range(s, x) {
+  if (s.mode) return [0, 0];
+  if (s.cap) return [0, s.cap];
+  if (x.rank === -2) return [-44000, 0];
+  if (x.rank === -1) return [-22000, 0];
+  return [x.rank === 0 && s.cat === 'faction' ? -5000 : 0, D.max[x.rank]];
+}
+function shift(s, n) { // 등급 최저치 아래로 내려가면 강등
+  const x = state.syn[s.id]; let v = x.standing + n;
+  for (;;) {
+    const [lo, hi] = range(s, x);
+    if (v < lo && s.cat === 'faction' && x.rank > -2) { v -= lo; x.rank--; x.joined = true; v += range(s, x)[1]; continue; }
+    x.standing = Math.min(hi, Math.max(lo, v)); return;
+  }
+}
+function gain(s, n, free) {
+  const x = state.syn[s.id], room = range(s, x)[1] - x.standing;
+  let real = Math.min(n, free ? Infinity : left(s));
+  if (real <= 0) return '오늘 한도를 이미 채웠습니다.';
+  if (room <= 0) return '현재 등급의 평판이 가득 찼습니다. 먼저 승급하세요.';
+  real = Math.min(real, room);
+  x.on = true; shift(s, real); if (!free) state.daily[pool(s)] += real;
+  let t = `${nm(s)} +${fmt(real)}` + (real < n ? ' (한도까지만 반영)' : '');
+  if (s.rel && state.relations) {
+    [[0, .5], [1, -.5], [2, -1]].forEach(([i, m]) => shift(SYN[s.rel[i]], Math.trunc(real * m)));
+    t += ', 관계 신디케이트도 반영';
+  }
+  return t;
+}
+/** 다음 승급 단계. null이면 최고 등급 */
+function next(s) {
+  const x = state.syn[s.id];
+  if (!s.ranks.length || s.mode) return null;
+  if (x.rank < 0) { const c = s.neg[x.rank]; return { join: false, items: c.items, money: c.money, need: 0, to: x.rank + 1, label: `${x.rank}등급 벗어나기` }; }
+  const zero = s.ranks.find(r => r.r === 0);
+  if (!x.joined && zero && zero.money) return { join: true, items: zero.items, money: zero.money, need: null, to: 0, label: '가입' };
+  const r = s.ranks.find(r => r.r === x.rank + 1);
+  return r ? { join: false, items: r.items, money: r.money, note: r.note, need: D.max[x.rank], to: r.r, label: `${r.r}등급 「${r.ko || r.en}」 승급` } : null;
+}
+const have = (i) => (state.inv[i[0]] || 0) >= i[1];
+function ready(s, n = next(s)) { return !!n && (n.need === null || state.syn[s.id].standing >= n.need) && n.items.every(have); }
+function rankUp(s) {
+  const n = next(s), x = state.syn[s.id]; if (!ready(s, n)) return;
+  change(() => {
+    for (const [k, c] of n.items) { state.inv[k] -= c; if (!state.inv[k]) delete state.inv[k]; }
+    if (n.join) x.joined = true; else { x.rank = n.to; x.standing = 0; }
+  }, `${nm(s)}: ${n.label} 완료`);
+}
+function daysToMax(s) {
+  const x = state.syn[s.id]; if (s.mode || x.rank < 0) return null;
+  let need = range(s, x)[1] - x.standing;
+  for (let r = x.rank + 1; r <= maxRank(s) && !s.cap; r++) need += D.max[r];
+  return { need, days: Math.ceil(need / cap()) };
+}
+
+/* ---------- 접기 상태 (기록과 따로 저장, 백업에는 넣지 않음) ---------- */
+const UIKEY = 'wf-syndicate-ui-v1';
+let closed; try { closed = new Set(JSON.parse(localStorage.getItem(UIKEY) || '[]')); } catch { closed = new Set(); }
+if (localStorage.getItem(UIKEY) === null && matchMedia('(max-width:860px)').matches) closed.add('side'); // 좁은 화면에서는 등급 목록을 접어 둔다
+function setFold(id, open) {
+  if (open === !closed.has(id)) return;
+  open ? closed.delete(id) : closed.add(id);
+  try { localStorage.setItem(UIKEY, JSON.stringify([...closed])); } catch { /* 접기 상태는 잃어도 된다 */ }
+}
+const fold = (id, cls, title, sub, body, attr = '') => `<details class="fold ${cls}" data-fold="${id}" ${attr} ${closed.has(id) ? '' : 'open'}><summary><h2>${title}</h2><span class="sub">${sub}</span></summary><div class="in">${body}</div></details>`;
+
+/* ---------- 화면 조각 ---------- */
+const EMBLEM = { steel: 'SteelIcon(xPink)', hexis: 'ArbitarIcon(xGrey)', suda: 'CephalonIconLightGold', perrin: 'PerrinSequenceIconBlue', veil: 'RedVeilIcon(xRed)', loka: 'LokaIcon(xGreen)', ostron: 'OstronSigil(xLight)', quills: 'TheQuillsSigil', solaris: 'SolarisUnited1(xLight)', vox: 'VoxSolarisIcon(xDark)', ventkids: 'VentkidsIcon(xLight)', entrati: 'EntratiIcon(xLight)', necraloid: 'NecraloidIcon', cavia: 'CaviaSyndicateLogo1(xLight)', holdfasts: 'TheHoldfastsIcon(xDark)', hex: 'HexIcon(xLight)', glaive: 'CleavingGlaiveIcon(xDark)', fornax: 'FornaxAllianceIcon(xLight)', simaris: 'SimarisSigil(xYellow)(xLight)', conclave: 'ConclaveSigil(SxWhite)', kahl: 'GarrisonIcon', nightcap: 'NightcapIcon(xLight)' };
+const emblem = s => `<img class="em ${/Dark|^(TheQuills|Entrati|Necraloid)/.test(EMBLEM[s.id]) ? 'dk' : ''}" src="https://wiki.warframe.com/images/thumb/${EMBLEM[s.id]}.png/96px-${EMBLEM[s.id]}.png" alt="" width="28" height="28">`;
+const rankTitle = s => { const x = state.syn[s.id]; if (!s.ranks.length) return '등급 없음'; const r = s.ranks.find(r => r.r === x.rank); return `${x.rank}등급 ${r ? r.ko || r.en : ''}`; };
+const colors = s => `--sbg:${s.bg};--sfg:${s.fg}`;
+// 얼굴 확대 위치: [가로 중심 %, 세로 중심 %, 보여 줄 너비 비율]
+const CROP = { ostron: [50, 13.5, .4], quills: [55, 24, .7], solaris: [52, 15, .45], vox: [41, 13, .38], ventkids: [55, 13.5, .4], hex: [41, 22, .42], hexis: [48, 30, .2], fornax: [44, 60, .35], necraloid: [55, 43, .5], nightcap: [38.5, 47, .17], conclave: [47, 39, .65], cavia: [47, 41, .6], entrati: [62, 22.5, .38] };
+const face = (s, big) => { const c = CROP[s.id];
+  return `<div class="face"><span aria-hidden="true">${esc(s.npcEn[0])}</span><img src="${esc(big ? s.img.replace('/320px-', '/640px-') : s.img)}" data-small="${esc(s.img)}" alt="${esc(s.npc)}" ${big ? '' : 'loading="lazy"'} ${c ? `class="crop" style="width:${100 / c[2]}%;transform:translate(-${c[0]}%,-${c[1]}%)"` : s.id === 'perrin' ? 'style="object-position:50% 48%"' : ''}></div>`; };
+const bar = (v, m, c) => `<div class="bar ${c}"><i style="width:${m > 0 ? Math.max(0, Math.min(100, v / m * 100)) : 0}%"></i></div>`;
+const addForm = s => `<form class="add" data-add="${s.id}"><div class="join"><input type="number" name="n" min="1" step="1" placeholder="획득 평판" aria-label="${esc(nm(s))} 획득 평판" inputmode="numeric"><button>추가</button></div><button type="button" class="link" data-act="fill" data-id="${s.id}">한도 채움</button></form>`;
+const weekly = s => { const x = state.syn[s.id];
+  if (s.mode === 'weekly') return `<label class="chk"><input type="checkbox" data-week="${s.id}" ${x.week === weekKey() ? 'checked' : ''}> 이번 주 나르메르 파괴 완료 (+1등급)</label>`;
+  const r = s.need[x.rank + 1];
+  return `<div class="row sp"><span>분석 완료한 버섯 <b class="num">${x.shroom}/16</b></span><span class="row"><button data-act="shroom-" data-id="${s.id}" aria-label="버섯 1개 빼기">−</button><button data-act="shroom+" data-id="${s.id}" aria-label="버섯 1개 더하기">+</button></span></div><p class="small dim">${r ? `다음 등급까지 ${r - x.shroom}개` : '최고 등급입니다'}</p>`; };
+
+// 재료 설명: 무엇인지, 그 아래에 어디서 얻는지
+const matInfo = k => { const m = MAT[k]; return m ? `<p class="what">${esc(m[0])}</p><p class="where"><b>${esc(m[1])}</b></p><ul class="how">${m[2].map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''; };
+const matLine = i => `<li class="${have(i) ? 'ok' : ''}"><span class="row sp"><span>${esc(itemName(i[0]))}</span><span class="num">${fmt(Math.min(state.inv[i[0]] || 0, i[1]))}/${fmt(i[1])}</span></span>${MAT[i[0]] ? `<span class="at">${esc(MAT[i[0]][1])}</span>` : ''}</li>`;
+
+const RELAY = '아무 릴레이';
+function card(s) {
+  const x = state.syn[s.id], n = next(s), [lo, hi] = range(s, x), used = state.daily[pool(s)];
+  let b;
+  if (s.mode) b = weekly(s);
+  else {
+    b = `<div><div class="row sp small"><span>등급 평판</span><span class="num">${fmt(x.standing)} / ${fmt(hi)}</span></div>${bar(x.rank < 0 ? x.standing - lo : x.standing, x.rank < 0 ? hi - lo : hi, 'st')}</div>`;
+    if (s.cat !== 'faction') b += `<div><div class="row sp small"><span>오늘</span><span class="num">${fmt(used)} / ${fmt(cap())}</span></div>${bar(used, cap(), 'day')}</div>`;
+    b += addForm(s);
+    if (n) b += ready(s, n) ? `<button class="main wrap" data-act="rankup" data-id="${s.id}">${esc(n.label)}</button>`
+      : `<div class="need"><p class="small">${esc(n.label)}</p>${n.items.length ? `<ul>${n.items.map(matLine).join('')}</ul>` : '<p class="small dim">재료 없음</p>'}</div>`;
+    else b += `<p class="small ok">${s.cap ? '등급 없음' : '최고 등급'}</p>`;
+  }
+  return `<article class="card ${!s.mode && !left(s) ? 'done' : ''}" style="${colors(s)}"><a class="who" href="#/s/${s.id}">${face(s)}<div><h3>${esc(nm(s))}</h3><p class="rank">${esc(rankTitle(s)).replace(/^-?\d+/, '<b>$&</b>')}</p><p>${esc(s.npc)}</p><p class="loc">${esc(s.planet)}${s.planet === RELAY ? '' : `<br>${esc(s.place)}`}</p></div></a><div class="body">${b}</div></article>`;
+}
+
+/* ---------- 화면 ---------- */
+// 지역: [id, 이름, 그 안의 장소, { 신디케이트: 지역 안에서 다른 장소에 있을 때 그 이름 }]
+const REGIONS = [
+  ['relay', '릴레이', '아무 릴레이나', { steel: '', hexis: '', suda: '', perrin: '', veil: '', loka: '', simaris: '', conclave: '' }],
+  ['earth', '지구', '시터스, 드리프터의 야영지', { ostron: '시터스', quills: '시터스', kahl: '드리프터의 야영지' }],
+  ['venus', '금성', '포르투나', { solaris: '', vox: '', ventkids: '', nightcap: '' }],
+  ['deimos', '데이모스', '네크랄리스크, 해부의 성역', { entrati: '네크랄리스크', necraloid: '네크랄리스크', cavia: '해부의 성역' }],
+  ['zariman', '자리만', '크리살리스', { holdfasts: '' }],
+  ['hollvania', '홀바니아', '1999년 중앙 쇼핑몰', { hex: '' }],
+  ['tau', '타우', 'Perita, Fornax', { glaive: 'Perita', fornax: 'Fornax' }]];
+const ORDER = REGIONS.flatMap(g => Object.keys(g[3]).map(id => SYN[id]));
+function regionState(l) { // l: 이 지역에서 진행 중인 곳
+  const t = [], f = l.find(s => s.cat === 'faction'), own = l.filter(s => s.cat !== 'faction' && !s.mode), wk = l.find(s => s.mode === 'weekly'), r = l.filter(s => ready(s)).length;
+  if (f) t.push(left(f) ? `팩션 ${fmt(left(f))} 남음` : '팩션 한도 완료');
+  if (own.length) t.push(`한도 완료 ${own.filter(s => !left(s)).length}/${own.length}`);
+  if (wk) t.push(state.syn[wk.id].week === weekKey() ? '이번 주 완료' : '이번 주 미완료');
+  if (r) t.push(`<b>승급 가능 ${r}</b>`);
+  return t.join(' · ');
+}
+/** 오른쪽 패널: 마스터리 심볼과 모든 신디케이트의 현재 등급 */
+function side() {
+  const mr = document.getElementById('mr'), ic = document.getElementById('mricon'), src = `https://wiki.warframe.com/images/IconRank${state.mr}.png`;
+  if (document.activeElement !== mr) mr.value = state.mr;
+  if (ic.src !== src) { ic.style.visibility = ''; ic.src = src; }
+  document.getElementById('mrname').textContent = state.mr > 30 ? `레전더리 ${state.mr - 30}` : '';
+  document.getElementById('cap').textContent = fmt(cap());
+  const mat = location.hash === '#/materials', l = mat ? matGroups().map(g => g.s) : ORDER.filter(s => !state.syn[s.id].hide);
+  const li = (s, on, num, pct, tag) => `<li style="${colors(s)}"><${tag} ${on}>${emblem(s)}<span class="n">${esc(nm(s))}</span>${num}<i style="width:${pct}%"></i></${tag.split(' ')[0]}></li>`;
+  const rows = l.map(s => {
+    if (mat) { const g = matGroups().find(g => g.s === s), p = mv.pick.includes(s.id);
+      return li(s, `aria-pressed="${p}"`, `<b class="${g.keys.length ? 'frac' : ''}">${g.keys.length ? `${g.ok}/${g.keys.length}` : ''}</b>`, g.keys.length ? g.ok / g.keys.length * 100 : 0, `button data-act="pick" data-id="${s.id}"`); }
+    const x = state.syn[s.id], [lo, hi] = range(s, x), r = s.ranks.find(r => r.r === x.rank);
+    const pct = s.mode ? x.rank / maxRank(s) * 100 : (x.rank < 0 ? (x.standing - lo) / (hi - lo) : Math.max(0, x.standing) / hi) * 100;
+    return li(s, location.hash === '#/s/' + s.id ? 'aria-current="page"' : '', `<span class="t">${s.ranks.length ? esc(r?.ko || r?.en || '') : '평판'}</span><b>${s.ranks.length ? x.rank : Math.floor(pct) + '%'}</b>`, pct, `a href="#/s/${s.id}"`); }).join('');
+  const has = mat && mv.pick.some(id => l.some(s => s.id === id));
+  const html = fold(mat ? 'side-mat' : 'side', 'ranks' + (has ? ' has' : ''), mat ? '재료 볼 곳' : '평판 등급', '', `<ul>${rows}</ul>`), box = document.getElementById('ranks');
+  if (box.dataset.html !== html) {
+    const id = box.contains(document.activeElement) && document.activeElement.dataset.id;
+    box.innerHTML = html; box.dataset.html = html; if (id) box.querySelector(`[data-id="${id}"]`)?.focus({ preventScroll: true });
+  }
+}
+const sel = new Set(); // 한 번에 추가하려고 체크한 곳
+function home() {
+  const all = ORDER.filter(s => !state.syn[s.id].hide);
+  if (!all.length) return '<p>모두 숨겨져 있습니다. <a href="#/settings">설정</a>에서 다시 켜세요.</p>';
+  let h = '<div class="head"><h1>신디케이트</h1><span><button class="link" data-act="open">모두 펼치기</button><button class="link" data-act="close">모두 접기</button></span></div>';
+  for (const [id, t, places, at] of REGIONS) {
+    const l = all.filter(s => s.id in at), on = l.filter(active), rest = l.filter(s => !active(s)); if (!l.length) continue;
+    let b = '';
+    if (on.some(s => s.cat === 'faction')) { const u = state.daily[FACTION];
+      b = `<div class="shared"><div class="row sp"><span>팩션 오늘 평판</span><span class="num">${fmt(u)} / ${fmt(cap())}</span></div>${bar(u, cap(), 'day')}<label class="chk small"><input type="checkbox" data-rel ${state.relations ? 'checked' : ''}> 동맹·적대 평판도 같이 계산</label></div>`; }
+    if (on.length) b += `<div class="grid">${on.map(card).join('')}</div>`;
+    if (rest.length) b += `<ul class="rest">${rest.map(s => `<li style="${colors(s)}"><a href="#/s/${s.id}"><i>${emblem(s)}</i><span>${esc(nm(s))}${at[s.id] ? `<small>${at[s.id]}</small>` : ''}</span></a><label class="tick"><input type="checkbox" data-sel="${s.id}" ${sel.has(s.id) ? 'checked' : ''} aria-label="${esc(nm(s))} 선택"></label></li>`).join('')}</ul>`;
+    h += fold('r-' + id, 'group', `${t} <small>${places}</small>`, regionState(on), b).replace('</summary>', rest.length > 1 ? `<button class="link" data-act="selall" data-id="${id}" aria-label="${t} ${rest.every(s => sel.has(s.id)) ? '모두 해제' : '모두 선택'}">${rest.every(s => sel.has(s.id)) ? '모두 해제' : '모두 선택'}</button></summary>` : '</summary>');
+  }
+  for (const id of sel) if (active(SYN[id]) || state.syn[id].hide) sel.delete(id);
+  if (sel.size) h += `<div class="selbar"><span><b>${sel.size}곳</b> 선택</span><button class="link" data-act="selclear">선택 해제</button><button class="main" data-act="seladd">진행 중에 추가</button></div>`;
+  return h;
+}
+const invInput = (k, at = '') => `<input type="number" min="0" value="${state.inv[k] || 0}" data-inv="${esc(k)}" data-at="${at}" aria-label="${esc(itemName(k))} 보유 수량" inputmode="numeric">`;
+const two = (ko, en) => ko && ko !== en ? `${esc(ko)} <span class="dim small">${esc(en)}</span>` : esc(en);
+const money = m => m ? `${esc(curName(m[1]))} ${fmt(m[0])}` : '';
+
+const rankNeed = r => { const t = [money(r.money), r.r > 0 ? `평판 ${fmt(D.max[r.r - 1])}` : ''].filter(Boolean).join(', ');
+  return (r.items.length ? `<ul class="plain">${r.items.map(i => `<li>${esc(itemName(i[0]))} <b class="num">${fmt(i[1])}</b>${MAT[i[0]] ? `<span class="at">${esc(MAT[i[0]][1])}</span>` : ''}</li>`).join('')}</ul>` : '') + (t || (r.items.length ? '' : '없음')); };
+function detail(s) {
+  const x = state.syn[s.id], n = next(s), [lo, hi] = range(s, x), dm = daysToMax(s);
+  let h = `<div class="row sp"><a href="#/">← 신디케이트</a><button class="link" data-act="${active(s) ? 'off' : 'on'}" data-id="${s.id}">${active(s) ? '진행 중에서 빼기' : '진행 중에 추가'}</button></div><section class="hero" style="${colors(s)}">${face(s, true)}<div class="txt"><div><h1>${esc(nm(s))}</h1>${s.ko ? `<p>${esc(s.en)}</p>` : ''}</div><dl><dt>NPC</dt><dd><b>${esc(s.npc)}</b>${s.npcEn !== s.npc ? ` (${esc(s.npcEn)})` : ''}, ${esc(s.role)}</dd>${s.planet === RELAY ? `<dt>지역</dt><dd>${RELAY}</dd><dt>위치</dt><dd>${esc(s.place)}, ${esc(s.spot)}</dd>` : `<dt>행성</dt><dd>${esc(s.planet)}</dd><dt>지역</dt><dd>${esc(s.place)}</dd><dt>위치</dt><dd>${esc(s.spot)}</dd>`}${s.where ? `<dt>이용 가능</dt><dd>${esc(s.where)}</dd>` : ''}${s.quest ? `<dt>조건</dt><dd>${esc(s.quest)}</dd>` : ''}${s.rel ? `<dt>관계</dt><dd>동맹 ${esc(nm(SYN[s.rel[0]]))}, 대립 ${esc(nm(SYN[s.rel[1]]))}, 적대 ${esc(nm(SYN[s.rel[2]]))}</dd>` : ''}</dl></div></section>`;
+  h += `<div class="cols"><section class="panel" style="${colors(s)}"><h2>내 진행 상황</h2>`;
+  if (s.mode) h += weekly(s);
+  if (s.ranks.length && s.mode !== 'mushroom') h += `<div class="row"><label>등급 <select data-rank="${s.id}">${s.ranks.map(r => `<option value="${r.r}" ${r.r === x.rank ? 'selected' : ''}>${r.r} ${esc(r.ko || r.en)}</option>`).join('')}</select></label>${s.mode ? '' : `<label>현재 평판 <input type="number" min="${lo}" max="${hi}" value="${x.standing}" data-standing="${s.id}"></label>`}${s.ranks.find(r => r.r === 0)?.money && x.rank === 0 ? `<label class="chk"><input type="checkbox" data-joined="${s.id}" ${x.joined ? 'checked' : ''}> 가입함</label>` : ''}</div>`;
+  if (s.cap) h += `<label>현재 평판 <input type="number" min="0" max="${hi}" value="${x.standing}" data-standing="${s.id}"></label>`;
+  if (!s.mode) {
+    const u = state.daily[pool(s)];
+    h += `<div><div class="row sp small"><span>등급 평판</span><span class="num">${fmt(x.standing)} / ${fmt(hi)}</span></div>${bar(x.rank < 0 ? x.standing - lo : x.standing, x.rank < 0 ? hi - lo : hi, 'st')}</div><div><div class="row sp small"><span>오늘${s.cat === 'faction' ? ' (팩션 공유)' : ''}</span><span class="num">${fmt(u)} / ${fmt(cap())}</span></div>${bar(u, cap(), 'day')}</div>${addForm(s)}<div class="row"><label>오늘 획득량 고치기 <input type="number" min="0" max="${cap()}" value="${u}" data-daily="${s.id}"></label></div>`;
+    if (dm) h += `<p class="small dim">${dm.need ? `끝까지 평판 ${fmt(dm.need)}, 매일 채우면 ${dm.days}일` : '평판을 모두 채웠습니다'}</p>`;
+  }
+  h += '</section>';
+  if (n) h += `<section class="panel"><h2>${esc(n.label)}</h2>${n.items.length ? `<table><thead><tr><th>재료</th><th class="r">필요</th><th class="r">보유</th></tr></thead><tbody>${n.items.map(i => `<tr><td>${two(D.items[i[0]], i[0])}${matInfo(i[0])}</td><td class="r ${have(i) ? 'ok' : ''}">${fmt(i[1])}</td><td class="r">${invInput(i[0])}</td></tr>`).join('')}</tbody></table>` : '<p>필요한 재료가 없습니다.</p>'}<p>${[money(n.money), n.need ? `평판 ${fmt(n.need)}` : ''].filter(Boolean).join(', ')}</p>${n.note ? `<p class="bad">추가 조건: ${esc(n.note)}</p>` : ''}<button class="main" data-act="rankup" data-id="${s.id}" ${ready(s, n) ? '' : 'disabled'}>${n.join ? '가입' : '승급'} 완료 처리</button><p class="small dim">재료는 보유 수량에서 빠집니다.</p></section>`;
+  else if (s.ranks.length) h += `<section class="panel"><h2>승급</h2><p>${x.rank >= maxRank(s) ? '최고 등급입니다.' : s.mode === 'weekly' ? '주간 미션 한 번에 1등급씩 오릅니다.' : '버섯을 분석한 수만큼 오릅니다.'}</p></section>`;
+  h += `${fold('d-gain', 'panel', '평판 얻는 방법', '', `<ul>${s.gain.map(g => `<li>${esc(g)}</li>`).join('')}</ul>${s.trade.length ? `<table><thead><tr><th>항목</th><th class="r">평판</th><th class="r">오늘 한도까지</th><th></th></tr></thead><tbody>${s.trade.map((t, i) => `<tr><td>${t[2] ? esc(t[0]) : two(D.items[t[0]], t[0])}</td><td class="r">${fmt(t[1])}</td><td class="r">${t[2] === 2 ? '한도 제외' : fmt(Math.ceil(left(s) / t[1])) + (t[2] ? '회' : '개')}</td><td class="r"><button data-act="trade" data-id="${s.id}" data-i="${i}" aria-label="${esc(t[2] ? t[0] : itemName(t[0]))} 1개 평판 추가">+1</button></td></tr>`).join('')}</tbody></table>` : ''}`)}`;
+  if (s.ranks.length) h += fold('d-rank', 'panel', '등급표', '', `<div class="scroll"><table><thead><tr><th>등급</th><th>${s.mode === 'mushroom' ? '분석한 버섯' : '승급에 필요한 것'}</th></tr></thead><tbody>${s.ranks.filter(r => r.r >= 0).map(r => `<tr class="${r.r === x.rank ? 'now' : r.r < x.rank ? 'past' : ''}"><td>${r.r} ${two(r.ko, r.en)}</td><td>${s.mode === 'mushroom' ? s.need[r.r] + '개' : s.mode ? (r.r > 1 ? '주간 미션 1회' : '시작 등급') : rankNeed(r)}${r.note ? `<br><span class="small">${esc(r.note)}</span>` : ''}</td></tr>`).join('')}</tbody></table></div>`);
+  h += `</div>${fold('d-offers', 'panel', '보상', `${s.offers.length}개`, `<div class="filters"><input type="search" id="q" placeholder="보상 이름 검색 (한글/영문)" aria-label="보상 검색"><label>등급 <select id="fr"><option value="">전체</option>${[...new Set(s.offers.map(o => o[3]))].sort((a, b) => (a ?? 99) - (b ?? 99)).map(r => `<option value="${r ?? 'x'}">${r === null ? '등급 무관/미표기' : r + '등급'}</option>`).join('')}</select></label><label><input type="checkbox" id="fo"> 미보유만</label></div><div class="scroll"><table><thead><tr><th>보유</th><th>찜</th><th>보상</th><th>등급</th><th class="r">가격</th></tr></thead><tbody id="ol"></tbody></table></div><p id="oc" class="small dim"></p>`)}<p class="small"><a href="${esc(s.wiki)}" target="_blank" rel="noopener">위키 원문 보기</a></p>`;
+  return h;
+}
+const offerRow = (s, o, showSyn) => { const k = offKey(s, o), own = state.own[k];
+  return `<tr class="${own ? 'own' : ''}"><td><input type="checkbox" data-own="${esc(k)}" ${own ? 'checked' : ''} aria-label="${esc(o[1] || o[0])} 보유"></td><td><button class="star" data-wish="${esc(k)}" aria-pressed="${!!state.wish[k]}" aria-label="${esc(o[1] || o[0])} 위시리스트">${state.wish[k] ? '★' : '☆'}</button></td><td><div class="item"><span class="pic ${/Black(%29|\))/.test(o[5]) ? 'lt' : ''}"><img src="${esc(o[5])}" alt="" loading="lazy" width="56" height="56"></span><div>${two(o[1], o[0])}${showSyn ? `<br><a class="small" href="#/s/${s.id}">${esc(nm(s))}</a>` : ''}</div></div></td><td>${o[3] ?? ''}</td><td class="r">${fmt(o[2])}${o[4] ? ` ${esc(curName(o[4]))}` : ''}</td></tr>`; };
+function fillOffers() {
+  const s = SYN[location.hash.slice(4)], body = document.getElementById('ol'); if (!s || !body) return;
+  const q = filt.q.trim().toLowerCase();
+  const l = s.offers.filter(o => (!q || (o[0] + ' ' + o[1]).toLowerCase().includes(q)) && (filt.r === '' || String(o[3] ?? 'x') === filt.r) && (!filt.o || !state.own[offKey(s, o)])).sort((a, b) => (a[3] ?? 99) - (b[3] ?? 99));
+  body.innerHTML = l.map(o => offerRow(s, o)).join('') || '<tr><td colspan="5">조건에 맞는 보상이 없습니다.</td></tr>';
+  document.getElementById('oc').textContent = `${l.length}개 표시, 보유 ${s.offers.filter(o => state.own[offKey(s, o)]).length}/${s.offers.length}`;
+}
+let filt = { q: '', r: '', o: false };
+/* 재료 화면 보기 설정: 고른 신디케이트, 부족한 것만, 최고 등급까지 (기록과 따로 저장) */
+const MATKEY = 'wf-syndicate-mat-v1', openMat = new Set();
+let mv = { pick: [], need: false, all: false };
+try { const v = JSON.parse(localStorage.getItem(MATKEY)); if (v) mv = { pick: Array.isArray(v.pick) ? v.pick.filter(id => SYN[id]) : [], need: !!v.need, all: !!v.all }; } catch { /* 기본값 */ }
+function setMat(p) { Object.assign(mv, p); try { localStorage.setItem(MATKEY, JSON.stringify(mv)); } catch { /* 보기 설정은 잃어도 된다 */ } render(); }
+function matGroups() {
+  const groups = [], add = (o, k, v) => { o[k] = (o[k] || 0) + v; };
+  for (const s of ORDER) {
+    const x = state.syn[s.id], n = next(s); if (x.hide || !n) continue;
+    const g = { s, n, items: {}, cash: {} };
+    const put = step => { for (const [k, c] of step.items) add(g.items, k, c); if (step.money) add(g.cash, step.money[1], step.money[0]); };
+    put(n);
+    if (mv.all) { if (x.rank === -2) put(s.neg[-1]); const from = x.rank < 0 || n.join ? 1 : x.rank + 2; s.ranks.filter(r => r.r >= from).forEach(put); }
+    g.keys = Object.keys(g.items); g.ok = g.keys.filter(k => have([k, g.items[k]])).length;
+    groups.push(g);
+  }
+  return groups;
+}
+function materials() {
+  const groups = matGroups(), add = (o, k, v) => { o[k] = (o[k] || 0) + v; };
+  const picked = groups.filter(g => mv.pick.includes(g.s.id)), mine = groups.filter(g => active(g.s)), base = mine.length ? mine : groups, shown = picked.length ? picked : base;
+  const total = (l, f) => { const o = {}; l.forEach(g => Object.entries(g[f]).forEach(([k, v]) => add(o, k, v))); return o; };
+  const tot = total([...new Set([...base, ...shown])], 'items'), seen = total(shown, 'items'), cash = total(shown, 'cash');
+  const sum = c => Object.entries(c).map(([c, v]) => `${esc(curName(c))} <b class="num">${fmt(v)}</b>`).join(', ');
+  const inv = k => state.inv[k] || 0;
+  const info = (g, k) => { const m = MAT[k], id = g.s.id + '|' + k, note = tot[k] > g.items[k] ? `<p class="small dim">다른 곳까지 합쳐 ${fmt(tot[k])}개</p>` : '';
+    if (picked.length || !m) return two(D.items[k], k) + matInfo(k) + note;
+    return `<details class="mi" data-mi="${esc(id)}" ${openMat.has(id) ? 'open' : ''}><summary><span>${esc(itemName(k))}</span><span class="dim small">${esc(m[1])}</span></summary>${D.items[k] && D.items[k] !== k ? `<p class="small dim">${esc(k)}</p>` : ''}<p class="what">${esc(m[0])}</p><ul class="how">${m[2].map(t => `<li>${esc(t)}</li>`).join('')}</ul>${note}</details>`; };
+  const row = (g, k) => { const need = g.items[k], d = Math.max(0, need - inv(k)), all = Math.max(0, seen[k] - inv(k));
+    return `<tr><td>${info(g, k)}</td><td class="r">${fmt(need)}</td><td class="r">${invInput(k, g.s.id)}</td><td class="r ${all ? 'bad' : 'ok'}">${d ? fmt(d) : all ? `<span class="small">합계<br>${fmt(all)}</span>` : '충분'}</td></tr>`; };
+  // 여러 신디케이트가 함께 쓰는 재료는, 보이는 신디케이트를 모두 채울 만큼 있어야 다 모은 것으로 본다
+  const lack = g => mv.need ? g.keys.filter(k => inv(k) < seen[k]) : g.keys;
+  const block = g => { const ks = lack(g);
+    return fold((picked.length ? 'p-' : 'm-') + g.s.id, 'panel mat', esc(nm(g.s)), `${esc(mv.all ? '최고 등급까지' : g.n.label)}${g.keys.length ? ` · 재료 <b>${g.ok}/${g.keys.length}</b>` : ''}`,
+      `${ks.length ? `<div class="scroll"><table><thead><tr><th>재료</th><th class="r">필요</th><th class="r">보유</th><th class="r">부족</th></tr></thead><tbody>${ks.map(k => row(g, k)).join('')}</tbody></table></div>` : `<p>${g.keys.length ? '다 모았습니다.' : '재료 없음'}</p>`}${sum(g.cash) ? `<p>${sum(g.cash)}</p>` : ''}`, `style="${colors(g.s)}"`); };
+  const list = mv.need && !picked.length ? shown.filter(g => lack(g).length) : shown, gone = shown.length - list.length;
+  return `<div class="head"><h1>승급 재료</h1>${picked.length ? '<span><button class="link" data-act="pickall">전체 보기</button></span>' : ''}</div>
+<div class="head"><span class="row"><span class="join"><button data-act="mat0" aria-pressed="${!mv.all}" class="${mv.all ? '' : 'main'}">다음 승급까지</button><button data-act="mat1" aria-pressed="${mv.all}" class="${mv.all ? 'main' : ''}">최고 등급까지</button></span><label class="chk"><input type="checkbox" id="mneed" ${mv.need ? 'checked' : ''}> 부족한 것만</label></span><span><button class="link" data-act="open">모두 펼치기</button><button class="link" data-act="close">모두 접기</button></span></div>
+${sum(cash) && list.length > 1 ? `<p class="cash">합계 ${sum(cash)}</p>` : ''}${list.map(block).join('')}${!groups.length ? '<p>필요한 재료가 없습니다.</p>' : gone ? `<p class="dim">다 모은 곳 ${gone}곳은 숨겼습니다.</p>` : ''}`;
+}
+function wishlist() {
+  const l = D.syn.flatMap(s => s.offers.filter(o => state.wish[offKey(s, o)]).map(o => [s, o])), sum = {};
+  l.forEach(([s, o]) => { if (!state.own[offKey(s, o)]) { const k = o[4] ? curName(o[4]) : `${nm(s)} 평판`; sum[k] = (sum[k] || 0) + o[2]; } });
+  return `<h1 style="margin-bottom:16px">위시리스트</h1>${l.length ? `<section class="panel"><p>남은 양: ${Object.entries(sum).map(([k, v]) => `${esc(k)} <b class="num">${fmt(v)}</b>`).join(', ') || '없음'}</p><div class="scroll"><table><thead><tr><th>보유</th><th>찜</th><th>보상</th><th>등급</th><th class="r">가격</th></tr></thead><tbody>${l.map(([s, o]) => offerRow(s, o, true)).join('')}</tbody></table></div></section>` : '<p>보상 목록에서 ☆를 누르면 여기에 모입니다.</p>'}`;
+}
+function settings() {
+  return `<h1 style="margin-bottom:16px">설정</h1><section class="panel"><h2>백업</h2><p>기록은 이 브라우저에만 있습니다. 방문 기록을 지우면 같이 지워지니 가끔 받아 두세요.</p><div class="row"><button class="main" data-act="export">백업 파일 받기</button><button data-act="import">백업 불러오기</button><input type="file" id="file" accept="application/json,.json" hidden><button data-act="reset">모든 기록 지우기</button></div></section><section class="panel"><h2>표시할 신디케이트</h2><div class="checks">${D.syn.map(s => `<label class="chk"><input type="checkbox" data-show="${s.id}" ${state.syn[s.id].hide ? '' : 'checked'}> ${esc(nm(s))}</label>`).join('')}</div></section><section class="panel"><h2>계산 기준</h2><ul><li>일일 한도는 16,000 + 마스터리 랭크 × 500. 레전더리 1은 31로 넣으세요.</li><li>매일 오전 9시(한국 시간)에 초기화됩니다.</li><li>신디케이트 미션 보상과 메달리온은 한도에 안 들어갑니다.</li></ul></section><p class="foot">데이터 기준일 ${D.built}. 등급, 위치, 보상 정보와 이미지 출처: <a href="https://wiki.warframe.com" target="_blank" rel="noopener">WARFRAME Wiki</a> (<a href="https://creativecommons.org/licenses/by-nc-sa/3.0/" target="_blank" rel="noopener">CC BY-NC-SA 3.0</a>). 비공식 팬 사이트이며 Warframe과 관련 이미지의 권리는 Digital Extremes에 있습니다.</p>`;
+}
+
+/* ---------- 렌더링 ---------- */
+let lastHash = null;
+function render() {
+  const h = location.hash || '#/', y = scrollY, a = document.activeElement;
+  const mark = a && app.contains(a) ? ['act', 'sel', 'inv', 'at', 'rank', 'standing', 'daily', 'wish', 'own', 'week', 'joined', 'show', 'rel'].filter(k => a.dataset[k] !== undefined).map(k => `[data-${k}="${CSS.escape(a.dataset[k])}"]`).join('') + (a.dataset.id ? `[data-id="${a.dataset.id}"]` : '') + (a.dataset.i ? `[data-i="${a.dataset.i}"]` : '') : '';
+  const s = h.startsWith('#/s/') && SYN[h.slice(4)], page = { '#/materials': materials, '#/wishlist': wishlist, '#/settings': settings }[h];
+  if (h !== lastHash) filt = { q: '', r: '', o: false };
+  app.innerHTML = s ? detail(s) : page ? page() : home();
+  if (s) { document.getElementById('q').value = filt.q; document.getElementById('fr').value = filt.r; document.getElementById('fo').checked = filt.o; fillOffers(); }
+  document.title = (s ? nm(s) + ' | ' : '') + '워프레임 신디케이트 트래커';
+  document.querySelectorAll('[data-nav]').forEach(n => (n.dataset.nav === (s ? '' : page ? h.slice(2) : 'home')) ? n.setAttribute('aria-current', 'page') : n.removeAttribute('aria-current'));
+  side();
+  if (h !== lastHash) { if (lastHash !== null) app.focus({ preventScroll: true }); scrollTo(0, 0); } else { scrollTo(0, y); if (mark) app.querySelector(mark)?.focus({ preventScroll: true }); }
+  lastHash = h; tick();
+}
+let tt;
+function toast(m, undo) {
+  const t = document.getElementById('toast'); clearTimeout(tt); t.textContent = m;
+  if (undo) { const b = document.createElement('button'); b.textContent = '되돌리기'; b.onclick = () => { if (undoState) { state = normalize(JSON.parse(undoState)); undoState = null; rollover(); save(); render(); toast('되돌렸습니다.'); } }; t.append(b); }
+  tt = setTimeout(() => t.textContent = '', 6000);
+}
+function tick() {
+  const now = new Date(), s = Math.ceil((Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1) - now) / 1000), p = n => String(n).padStart(2, '0');
+  document.getElementById('timer').textContent = `${p(s / 3600 | 0)}:${p((s % 3600) / 60 | 0)}:${p(s % 60)}`;
+}
+
+/* ---------- 이벤트 ---------- */
+// 입력칸을 고친 직후 버튼을 눌러도 클릭이 사라지지 않도록, 누르는 동안에는 다시 그리지 않는다
+const release = () => setTimeout(() => { pressing = false; if (renderLater) { renderLater = false; render(); } }, 0);
+addEventListener('pointerdown', () => { pressing = true; }, true);
+addEventListener('pointerup', release, true);
+addEventListener('pointercancel', release, true);
+const shroom = (s, d) => change(() => { const x = state.syn[s.id]; x.shroom = int(x.shroom + d, 0, 16); x.rank = s.need.filter(n => n <= x.shroom).length - 1; });
+document.addEventListener('submit', e => {
+  const f = e.target.closest('[data-add]'); if (!f) return; e.preventDefault();
+  const n = int(f.n.value, 0, 1e6); if (!n) return f.n.focus();
+  change(() => gain(SYN[f.dataset.add], n));
+});
+document.addEventListener('click', e => {
+  const w = e.target.closest('[data-wish]');
+  if (w) { const k = w.dataset.wish; return change(() => { state.wish[k] ? delete state.wish[k] : state.wish[k] = 1; }); }
+  const b = e.target.closest('[data-act]'); if (!b) return; const s = SYN[b.dataset.id];
+  switch (b.dataset.act) {
+    case 'on': case 'off': return change(() => { state.syn[s.id].on = b.dataset.act === 'on'; }, `${nm(s)}: ${b.dataset.act === 'on' ? '진행 중에 추가했습니다' : '진행 중에서 뺐습니다'}`);
+    case 'selall': { // 그 지역에서 아직 추가하지 않은 곳만
+      e.preventDefault();
+      const ids = Object.keys(REGIONS.find(r => r[0] === b.dataset.id)[3]).filter(id => !state.syn[id].hide && !active(SYN[id])), all = ids.every(id => sel.has(id));
+      ids.forEach(id => all ? sel.delete(id) : sel.add(id)); return render(); }
+    case 'selclear': sel.clear(); return render();
+    case 'seladd': { const ids = [...sel]; sel.clear(); return change(() => { ids.forEach(id => { state.syn[id].on = true; }); }, `${ids.length > 1 ? `${ids.length}곳을` : `${nm(SYN[ids[0]])}:`} 진행 중에 추가했습니다`); }
+    case 'fill': return change(() => gain(s, left(s)));
+    case 'trade': { const t = s.trade[b.dataset.i]; return change(() => gain(s, t[1], t[2] === 2)); }
+    case 'rankup': return rankUp(s);
+    case 'shroom+': return shroom(s, 1);
+    case 'shroom-': return shroom(s, -1);
+    case 'mat0': return setMat({ all: false });
+    case 'mat1': return setMat({ all: true });
+    case 'pickall': return setMat({ pick: [] });
+    case 'pick': { const on = mv.pick.includes(s.id); if (!on) setFold('p-' + s.id, true); return setMat({ pick: on ? mv.pick.filter(id => id !== s.id) : [...mv.pick, s.id] }); }
+    case 'open': case 'close': app.querySelectorAll('[data-fold]').forEach(f => { f.open = b.dataset.act === 'open'; }); return;
+    case 'export': { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 1)], { type: 'application/json' })); a.download = `warframe-syndicates-${dayKey()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); return; }
+    case 'import': return document.getElementById('file').click();
+    case 'reset': if (confirm('저장된 모든 기록을 지울까요?')) change(() => { state = normalize({}); }, '모든 기록을 지웠습니다.');
+  }
+});
+document.addEventListener('change', async e => {
+  const t = e.target, d = t.dataset;
+  if (t.id === 'mr') return change(() => { state.mr = int(t.value, 0, 40); t.value = state.mr; });
+  if (t.id === 'fr') { filt.r = t.value; return fillOffers(); }
+  if (t.id === 'mneed') { setMat({ need: t.checked }); return document.getElementById('mneed').focus({ preventScroll: true }); }
+  if (t.id === 'fo') { filt.o = t.checked; return fillOffers(); }
+  if (t.id === 'file') {
+    try { const j = JSON.parse(await t.files[0].text()); if (!j || j.v !== 1 || !j.syn) throw 0; change(() => { state = normalize(j); rollover(); }, '백업을 불러왔습니다.'); }
+    catch { toast('이 사이트의 백업 파일이 아닙니다. 기존 기록은 그대로입니다.'); }
+    t.value = ''; return;
+  }
+  if (d.inv !== undefined) return change(() => { const v = int(t.value, 0, 1e9); v ? state.inv[d.inv] = v : delete state.inv[d.inv]; });
+  if (d.sel) { t.checked ? sel.add(d.sel) : sel.delete(d.sel); return pressing ? renderLater = true : render(); }
+  if (d.own !== undefined) return change(() => { t.checked ? state.own[d.own] = 1 : delete state.own[d.own]; });
+  if (d.rel !== undefined) return change(() => { state.relations = t.checked; });
+  if (d.show) return change(() => { state.syn[d.show].hide = !t.checked; });
+  if (d.joined) return change(() => { state.syn[d.joined].joined = t.checked; });
+  if (d.week) return change(() => { const s = SYN[d.week], x = state.syn[s.id]; x.week = t.checked ? weekKey() : ''; x.rank = int(x.rank + (t.checked ? 1 : -1), 1, maxRank(s)); });
+  if (d.rank) return change(() => { const s = SYN[d.rank], x = state.syn[s.id]; x.rank = +t.value; if (x.rank !== 0) x.joined = true; x.standing = int(x.standing, ...range(s, x)); });
+  if (d.standing) return change(() => { const s = SYN[d.standing], x = state.syn[s.id]; x.standing = int(t.value, ...range(s, x)); });
+  if (d.daily) return change(() => { state.daily[pool(SYN[d.daily])] = int(t.value, 0, cap()); });
+});
+document.addEventListener('input', e => { if (e.target.id === 'q') { filt.q = e.target.value; fillOffers(); } });
+document.addEventListener('error', e => { const i = e.target; if (i.id === 'mricon') { i.style.visibility = 'hidden'; return; } if (i.matches?.('.pic img, .em')) { i.remove(); return; } if (i.matches?.('.face img')) i.src !== i.dataset.small ? i.src = i.dataset.small : i.remove(); }, true);
+document.addEventListener('toggle', e => { const f = e.target; if (f.dataset?.fold && f.isConnected) setFold(f.dataset.fold, f.open); else if (f.dataset?.mi && f.isConnected) f.open ? openMat.add(f.dataset.mi) : openMat.delete(f.dataset.mi); }, true);
+// 목록 중간에서 접어도 제목이 화면 밖으로 밀려나지 않게 한다
+document.addEventListener('click', e => { const f = e.target.closest('summary')?.parentElement; if (f?.open) requestAnimationFrame(() => { if (!f.open && f.getBoundingClientRect().top < 0) f.scrollIntoView({ block: 'start' }); }); });
+addEventListener('hashchange', render);
+addEventListener('storage', e => { if (e.key === KEY || e.key === null) { load(); render(); } });
+setInterval(() => { tick(); if (rollover()) { render(); toast('일일 평판이 초기화되었습니다.'); } }, 1000);
+load(); render();

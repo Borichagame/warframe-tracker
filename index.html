@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>워프레임 신디케이트 트래커</title>
+<meta name="description" content="워프레임 신디케이트의 일일 평판, 등급, 승급 재료, 보상을 브라우저에 저장하며 관리합니다.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 2 28 16 16 30 4 16Z' fill='%23edebe7'/></svg>">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><div>
+  <a class="brand" href="#/">신디케이트 트래커</a>
+  <nav aria-label="주 메뉴">
+    <a href="#/" data-nav="home">신디케이트</a>
+    <a href="#/materials" data-nav="materials">재료</a>
+    <a href="#/wishlist" data-nav="wishlist">위시리스트</a>
+    <a href="#/settings" data-nav="settings">설정</a>
+  </nav>
+</div></header>
+<div class="layout">
+<main id="app" tabindex="-1"></main>
+<aside class="side" aria-label="내 상태">
+  <div class="status">
+    <img id="mricon" alt="" width="104" height="104">
+    <label><span>마스터리 랭크 <b id="mrname"></b></span><input id="mr" type="number" min="0" max="40" inputmode="numeric"></label>
+    <p><span>일일 평판 한도</span><b id="cap"></b></p>
+    <p><span>초기화까지</span><b id="timer"></b></p>
+  </div>
+  <div id="ranks"></div>
+</aside>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript>이 사이트는 JavaScript가 필요합니다.</noscript>
+<script src="data.js"></script>
+<script src="materials.js"></script>
+<script src="images.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
