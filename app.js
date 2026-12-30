@@ -335,7 +335,7 @@ function render() {
   document.body.dataset.page = page ? hp.slice(2) : '';
   side();
   if (tabbed) { scrollTo(0, y); app.querySelector('.tabs [aria-current]')?.focus({ preventScroll: true }); }
-  else if (h !== lastHash && page === frames && lastPage === hp) { scrollTo(0, y); if (!wfBox.open && a?.matches('[data-wfgo]')) app.querySelector(`[href="${CSS.escape(a.getAttribute('href'))}"]`)?.focus({ preventScroll: true }); } // 팝업만 열고 닫는다
+  else if (h !== lastHash && page === frames && lastPage === hp) { scrollTo(0, y); if (!wfBox.open && a?.matches('[data-wfgo], [data-act="wff"]')) app.querySelector(a.dataset.act ? '[data-act="wff"][aria-pressed="true"]' : `[href="${CSS.escape(a.getAttribute('href'))}"]`)?.focus({ preventScroll: true }); } // 팝업만 열고 닫는다
   else if (h !== lastHash) { if (lastHash !== null) focusTop(); scrollTo(0, 0); } else { scrollTo(0, y); if (mark) { app.querySelector(mark)?.focus({ preventScroll: true }); if (!app.contains(document.activeElement)) { const b = a.dataset.id && app.querySelector(`button[data-id="${a.dataset.id}"]:not(:disabled)`); b ? b.focus({ preventScroll: true }) : focusTop(); } } }
   lastHash = h; lastPage = hp; tick(); refreshLive();
 }

@@ -66,6 +66,9 @@ const ODD = {
 };
 const STORM = { Neptune: '해왕성', Pluto: '명왕성', 'Veil Proxima': '베일', Earth: '지구', Venus: '금성', Saturn: '토성' };
 // 출처 한 줄: [무엇, 자세히, 확률]
+// 장소 묶기: '금성 프록시마 A, 금성 프록시마 B' -> '금성 프록시마 A, B'
+const joinAt = l => { const g = new Map(); for (const x of l) { const [, p, n] = x.match(/^(\S+ 프록시마|\S+) ([A-Z].*)$/) || [0, x, '']; (g.get(p) || g.set(p, []).get(p)).push(n); } return [...g].map(([p, n]) => (p + ' ' + n.join(', ')).trim()).join(' / '); };
+const spots = l => l.some(x => /^(\S+ 프록시마|\S+) [A-Z]/.test(x)) ? joinAt(l) : l.join(', ');
 function dropLines(name, gear) {
   const out = [], g = new Map(), put = (k, head, where, ch, r) => { const x = g.get(k) || g.set(k, { head, where: [], ch: [], rot: [] }).get(k); if (r?.trim()) x.rot.push(r.trim()); if (where) x.where.push(where); x.ch.push(ch); };
   for (const [t, a, rot, ch, b, nd] of drops[name] || []) {
@@ -82,9 +85,9 @@ function dropLines(name, gear) {
     else if (/^Void Storm/.test(a)) put('storm', '보이드 폭풍 (레일잭 균열)', STORM[a.match(/\((.*)\)/)[1]] + ' 프록시마', ch);
     else if (/^Nokko/.test(a)) put('nokko', '포르투나 지하 광산 의뢰', '', ch, rot);
     else if (gear && t === 'enemy') { const n = enemyKo[a.toLowerCase()]; if (!n) soft.add('적 ' + a); put('enemy', '적 처치', n || a, ch); }
-    else { const o = ODD[a] || (gear ? (soft.add(a), [a, '']) : stop('모르는 곳 ' + a)); put(a, o[0] + (rot && !/Isle|섬을|그라넘/.test(o[0]) ? ` ${rot} 보상` : ''), o[1], ch); }
+    else { const o = ODD[a] || (gear ? (soft.add(a), [a, '']) : stop('모르는 곳 ' + a)); put(a, o[0] + (rot && !/Isle|섬을|그라넘/.test(o[0]) ? ` ${rot} 로테이션` : ''), o[1], ch); }
   }
-  for (const { head, where, ch, rot } of g.values()) out.push([head + (rot.length ? ` ${uniq(rot).sort().join('·')} 보상` : ''), ((l) => gear && l.length > 5 ? `${l.slice(0, 4).join(', ')} 외 ${l.length - 4}곳` : l.join(', '))(uniq(where)), pct(ch)]);
+  for (const { head, where, ch, rot } of g.values()) out.push([head + (rot.length ? ` ${uniq(rot).sort().join('·')} 로테이션` : ''), ((l) => gear && l.length > 5 ? `${spots(l.slice(0, 4))} 외 ${l.length - 4}${head === '적 처치' ? '종' : '곳'}` : spots(l))(uniq(where)), pct(ch)]);
   return out;
 }
 
@@ -106,10 +109,24 @@ const JUNCTION = { Neuroptics: '천왕성', Chassis: '해왕성', Systems: '명�
 
 /* ---------- 재료 ---------- */
 const mats = [], matAt = {};
+const tidy = t => t.replace(/\s+/g, ' ').replace(/\) (?=(?:의|을|를|에|에서|에게서|내)(?: |$))/g, ')').replace(/^크리스마 토로이드는 /, '')
+  .replace(/^시터스 \(지구\)의 어부 하일루크를 통해 (.+?)(?:를|을|나) 해체.*$/, '시터스의 하일루크에게서 $1 해체').replace(/^지구 시터스 하일루크$/, '시터스의 하일루크에게서 물고기 해체')
+  .replace(/^포르투나 \(금성\) ?(?:의|내) 비즈니스를 통해서? (.+?)(?:를|나) 분해.*$/, '포르투나의 비즈니스에게서 $1 분해')
+  .replace(/^네크랄리스크 \(데이모스\)의 딸을 통해 다음과 같은 .*?: ?(.+)$/, (_, l) => `네크랄리스크의 딸에게서 ${l.trim().split(' ').join(', ')} 해체`)
+  .replace(/^네크랄리스크 \(데이모스\)의 딸을 통해 (.+?)(?:를|나) 해체.*$/, '네크랄리스크의 딸에게서 $1 해체')
+  .replace(/^금성의 포르투나에 있는 /, '포르투나의 ').replace(/^지구의 시터스에 있는 (?:노인 )?/, '시터스의 ').replace(/^데이모스의 네크랄리스크에 있는 /, '네크랄리스크의 ')
+  .replace(/^지구 내 (.+)$/, '$1 (지구)').replace(/^1999 \(홀바니아\)$/, '홀바니아 (1999)').replace('제공품에서 획득', '제공품')
+  .replace(/^밤 시간의 아이돌론의 평원 \(지구\)의 봄발리스트 및 루아 및 베일 프록시마의 센티언트.*$/, '밤의 아이돌론의 평원에 나오는 봄발리스트, 루아와 베일 프록시마의 센티언트')
+  .replace(/^밤 시간 동안 지구 아이돌론의 평원을 배회하는 아이돌론.*$/, '밤의 아이돌론의 평원에 나오는 아이돌론').replace(/^지구 아이돌론의 평원 \(밤\)$/, '밤의 아이돌론의 평원 (지구)')
+  .replace(/^캠비온 퇴적지 \(데이모스\)의 격리 금고 의뢰에서 발견되는 적 네크라메크.*$/, '캠비온 퇴적지 격리 금고 의뢰의 적 네크라메크, 또는 퀘스트 ‘내면의 전쟁’ 뒤 네크랄리스크의 로이드에게서 구매')
+  .replace(' 처치 시 보상으로 지급', ' 처치').replace('먹이 먹이기', '먹이 주기').replace(/(처치|완료)하여 획득$/, '$1').replace(/에게 코덱스 스캐너를 사용하여 획득$/, '을 코덱스 스캐너로 스캔')
+  .replace(/^섬을 엮는 자 미션 \(두비리\) 도중 속삭임들.*$/, '섬을 엮는 자 미션의 속삭임 (두비리)').replace(/^깜박이는 특수 아이콘.*뮤렉스 함선 \(레일잭\)$/, '깜박이는 아이콘이 뜬 베일 프록시마 노드의 뮤렉스 함선')
+  .replace(/^페리타 반란 \(다크 리프랙토리\) 미션/, '다크 리프랙토리 내 페리타 반란 미션').replace('상자 및 적들', '상자와 적들').replace('유닛 및 ', '유닛, 또는 ')
+  .replace(/에게서 획득$|에서 습득$/, '').replace(/ 및 /g, ', ');
 const matId = id => matAt[id] ??= (() => {
   const v = X[id] || stop('모르는 재료 ' + id), d = clean(K[v.description]), m = d.match(/획득 (?:가능 )?(?:장소|출처)\s*:\s*(.+)$/) || d.match(/([^.]*(?:구매|획득)할 수 있습니다\.?)$/);
-  const special = { Forma: '균열의 성유물, 침공 보상, 마켓' }[E[v.name]];
-  return mats.push([clean(E[v.name]), clean(K[v.name]), key(id), special || (m ? m[1].trim().replace(/^이 자원은 보이드에서 발견됩니다$/, '보이드').split(/\. |\.$/)[0].replace(/^라줄라이트 토로이드는 /, '').replace(/ 습득 아이템으로도 획득할 수 있습니다$| 획득할 수 있습니다$| 획득 가능$|에서 드롭됩니다$/, x => /습득/.test(x) ? ' 습득' : /드롭/.test(x) ? '' : ' 획득').replace(/설계도를 구매할 수 있습니다$/, '설계도 구매') : /만다코드/.test(K[v.name]) ? '퀘스트 ‘옥타비아의 찬가’' : MAT[clean(E[v.name])]?.[1] || '')]) - 1;
+  const special = { Forma: '성유물, 침공 보상, 마켓' }[E[v.name]];
+  return mats.push([clean(E[v.name]), clean(K[v.name]), key(id), tidy(special || (m ? m[1].trim().replace(/^이 자원은 보이드에서 발견됩니다$/, '보이드').split(/\. |\.$/)[0].replace(/^라줄라이트 토로이드는 /, '').replace(/ 습득 아이템으로도 획득할 수 있습니다$| 획득할 수 있습니다$| 획득 가능$|에서 드롭됩니다$/, x => /습득/.test(x) ? ' 습득' : /드롭/.test(x) ? '' : ' 획득').replace(/설계도를 구매할 수 있습니다$/, '설계도 구매') : /만다코드/.test(K[v.name]) ? '퀘스트 ‘옥타비아의 찬가’' : MAT[clean(E[v.name])]?.[1] || ''))]) - 1;
 })();
 const isPart = id => /\/WarframeRecipes\//.test(id) || /BardQuestSequencer/.test(id);
 
@@ -137,7 +154,7 @@ function part(id, frame, kind, result) { // 설계도 하나: {b: 이름, s: 출
     for (const [sy, o] of synOffer[full] || synOffer[full.replace(' Blueprint', kind ? '' : ' Blueprint')] || []) {
       const cur = o[4] ? o[4] === 'Stock (Kahl)' ? '스톡' : box.window.WF_DATA.cur[o[4]] || o[4] : '평판';
       const rk = o[3] != null && sy.ranks.find(x => x.r === o[3]);
-      s.push([`${sy.ko || sy.en} ${cur} ${num(o[2])}${o[4] ? '개' : ''}`, sy.id === 'simaris' ? '퀘스트를 끝낸 뒤 다시 살 때' : rk ? `${o[3]}등급 ${rk.ko || rk.en}부터` : '', '', sy.id]);
+      s.push([`${sy.ko || sy.en} ${cur} ${num(o[2])}${o[4] ? '개' : ''}`, sy.id === 'simaris' ? '퀘스트를 끝낸 뒤 다시 살 때' : rk && o[3] > 0 ? `${o[3]}등급 ${rk.ko || rk.en} 이상` : '', '', sy.id]);
     }
     if (!(synOffer[full])) s.push(...(shop[id] || []));
     if (!s.length) { // 드롭표에 이름이 없는 암살 미션
@@ -209,7 +226,7 @@ for (const [k, v] of Object.entries(V)) {
 const quest2 = {};
 for (const [k, o] of Object.entries(KY)) if (o.chainStages && K[o.name]) { const dir = k.split('/').slice(0, -1).join('/'); for (const [x, y] of Object.entries(KY)) if (x === k || (!y.chainStages && x.startsWith(dir + '/') && dir.split('/').length > 5)) for (const id of JSON.stringify(y).match(/\/Lotus\/(?:StoreItems\/)?(?:Types\/Recipes|Weapons|Types\/Sentinels)\/[\w/]+/g) || []) quest2[st(id)] ??= [`퀘스트 ‘${clean(K[o.name])}’`, '', '']; }
 const labOf = (id, r) => { const s = JSON.stringify([r?.ingredients, DJ.research[id]?.ingredients]); return /ChemComponent|ChemFragment/.test(s) ? '화학 연구소' : /EnergyComponent|EnergyFragment/.test(s) ? '에너지 연구소' : /BioComponent|BioFragment/.test(s) ? '생물 연구소' : '연구소'; };
-const synLines = names => { const out = []; for (const [sy, o] of names.flatMap(n => synOffer[n] || [])) { const cur = o[4] ? o[4] === 'Stock (Kahl)' ? '스톡' : box.window.WF_DATA.cur[o[4]] || o[4] : '평판', rk = o[3] != null && sy.ranks.find(x => x.r === o[3]); out.push([`${sy.ko || sy.en} ${cur} ${num(o[2])}${o[4] ? '개' : ''}`, rk ? `${o[3]}등급 ${rk.ko || rk.en}부터` : '', '', sy.id]); } return out; };
+const synLines = names => { const out = []; for (const [sy, o] of names.flatMap(n => synOffer[n] || [])) { const cur = o[4] ? o[4] === 'Stock (Kahl)' ? '스톡' : box.window.WF_DATA.cur[o[4]] || o[4] : '평판', rk = o[3] != null && sy.ranks.find(x => x.r === o[3]); out.push([`${sy.ko || sy.en} ${cur} ${num(o[2])}${o[4] ? '개' : ''}`, rk && o[3] > 0 ? `${o[3]}등급 ${rk.ko || rk.en} 이상` : '', '', sy.id]); } return out; };
 const enemyKo = {}; for (const v of Object.values(R2('ExportEnemies').avatars || R2('ExportEnemies'))) if (v?.name && E[v.name] && K[v.name]) enemyKo[clean(E[v.name]).toLowerCase()] = clean(K[v.name]);
 const evts = k => { const l = evt[k] || []; return l.length < 2 ? l : [['행사 상점', uniq(l.map(x => x[0].replace(/ [\d,]+개로 교환$/, ''))).join(', ') + ' 중 그 행사의 재화로 교환', '']]; };
 const looks = names => names.flatMap(n => dropLines(n, 1));
