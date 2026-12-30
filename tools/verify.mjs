@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 process.chdir(fileURLToPath(new URL('..', import.meta.url)));
 const hash = (f, a = 'sha256', e = 'hex') => crypto.createHash(a).update(fs.readFileSync(f)).digest(e);
-const own = ['style.css', 'data.js', 'materials.js', 'images.js', 'names.js', 'icons.js', 'tasks.js', 'live.js', 'app.js'], tables = ['names.js', 'icons.js'], bad = [];
+const own = ['style.css', 'data.js', 'materials.js', 'images.js', 'names.js', 'icons.js', 'bounty.js', 'tasks.js', 'live.js', 'app.js'], tables = ['names.js', 'icons.js', 'bounty.js'], bad = [];
 let html = fs.readFileSync('index.html', 'utf8');
 if (process.argv.includes('--stamp')) {
   for (const f of own) html = html.replace(new RegExp('"' + f.replace('.', '\\.') + '(\\?v=[0-9a-f]+)?"'), `"${f}?v=${hash(f).slice(0, 8)}"`);

@@ -31,6 +31,12 @@ for f, rx in PICK.items():
         if ic and (not rx or rx.search(k) or (f != 'Relics' and (rx.search(ic) or rx.search(E.get(v.get('name'), ''))))): item[k] = ic
 for k, v in R('ExportRecipes').items():
     if k not in item and v.get('resultType') in item: item[k] = item[v['resultType']]
+# 의뢰 보상
+JOBS = re.compile(r'/MissionDecks/(?:(?:Eidolon|Venus|Zariman)JobMissionRewards|EntratiLabJobMissionReward|DeimosMissionRewards|1999MissionRewards/Tier\w+$)')
+rew = {r['type'].replace('/StoreItems/', '/') for k, v in R('ExportRewards').items() if JOBS.search(k) for s in v for r in s}
+for f in ('Resources', 'Upgrades', 'Weapons', 'Gear', 'Customs', 'Flavour'):
+    for k, v in R('Export' + f).items():
+        if k in rew and k not in item and find(v.get('icon')): item[k] = find(v['icon'])
 for k, v in R('ExportNightwave')['challenges'].items():
     ic = find(v.get('icon'))
     if ic: act[k.split('/')[-1].lower()] = ic
@@ -42,7 +48,7 @@ OWN = dict(sortie=P + 'Episodes/Hardcore/Sortie.png', nwday=P + 'Player/NoraNigh
   clem=P + 'Player/GlyphClem.png', teshin=P + 'Player/VEDTeshin.png', palladino=S + 'Consumables/RivenFragment.png', bird3=P + 'Player/EventGlyphCaviaBirdThree.png',
   yonta=S + 'Resources/Zariman/ZarimanDogTagRare.png', acrithis=S + 'Captura/Duviri/DuviriDragonArena.png', syndicate=P + 'Episodes/Weekly/SyndicateDailies.png',
   baro=P + 'Player/BaroKiteerAvatar.png', varzia=S + 'MarketBundles/MegaPrimeVault/Varzia.png', darvo=S + 'ShipDecos/Bobbleheads/BobbleheadDarvo.png',
-  duviri=S + 'Cosmetics/Sigils/DuviriDragonSigil.png', Omnia=P + 'Episodes/Weekly/UnlockRelics.png', credits=S + 'Currency/GenericCreditIcon.png',
+  duviri=S + 'Cosmetics/Sigils/DuviriDragonSigil.png', Omnia=P + 'Episodes/Weekly/UnlockRelics.png', credits=S + 'Currency/GenericCreditIcon.png', endo=R('ExportFusionBundles')['/Lotus/Upgrades/Mods/FusionBundles/RareFusionBundle']['icon'],
   syndmission=P + 'Episodes/Weekly/SyndicateDailies.png', firstwin=S + 'Currency/GenericCreditIcon.png', kim=P + 'Player/AmirPixelGlyph.png', tauincursion=S + 'Resources/Tau/TwelveResourceCurrencyItem.png',
   acrithisday=S + 'Captura/Duviri/DuviriDragonArena.png', marie=P + 'Player/TennobaumMarieGlyph.png', descendiahard=P + 'Player/StarDaysRoatheGlyph.png', icebind=S + 'PlayerShip/Railjack/HoodOrnament/CryobellHoodOrnament.png',
   invigoration=S + 'Resources/CraftingComponents/InfestedFoundryArchonShardUpgradeFeatureItem.png', eximus=S + 'Gear/Spawners/SurgeEximusBall.png', clan=S + 'Cosmetics/Sigils/ClanSigilBasic.png', kaya=S + 'Resources/1999Wf/PixChip.png',

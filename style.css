@@ -382,3 +382,14 @@ td:has(>.item:not(.mt)){min-width:140px}td:has(>.item)~.r{white-space:normal;min
 }
 @media(forced-colors:active){[aria-pressed=true],[aria-current]{outline:2px solid Highlight;outline-offset:-2px}.bar{border:1px solid}.bar i{background:Highlight}.em.dk{filter:none}}
 @media(prefers-reduced-motion:reduce){summary::before{transition:none}}
+/* 의뢰 */
+.job{border-bottom:1px solid #2a2c2e}.job:last-child{border-bottom:0}
+.job>summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:9px 0}
+.job>summary>span:first-of-type{flex:1;min-width:0}
+.job summary small{display:block;color:var(--dim);font-size:14px;font-weight:400}
+.job .rep{flex:none;text-align:right}.job .rep b{font-size:18px}
+.job>div{padding:2px 0 18px 26px}
+.gifts{list-style:none;padding:0;margin:12px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(210px,100%),1fr));gap:10px 20px}
+.gifts li{display:flex;align-items:center;gap:10px;min-width:0;line-height:1.35}
+#jobs .reset{margin-bottom:6px}
+@media(max-width:560px){.job>div{padding-left:0}}

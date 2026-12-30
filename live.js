@@ -4,8 +4,9 @@
    - index.html의 CSP에서 이 주소의 데이터 요청만 허용하고 (스크립트, 이미지, 글꼴은 여전히 차단)
    - 필요한 항목만 형식을 확인해 꺼내고, 화면에는 반드시 esc()를 거친 글자로만 넣는다. */
 const LIVE_URL = 'https://api.warframestat.us/pc/?language=ko', LIVE_EVERY = 120e3;
-let live = null, liveErr = false, liveBusy = false, liveTry = 0, fisMode = 'normal', NAMES = null, ICONS = null, namesReady = null, periods = null;
-const liveNeeded = () => /^#\/(live|todo)(\/|$)/.test(location.hash);
+let live = null, liveErr = false, liveBusy = false, liveTry = 0, fisMode = 'normal', NAMES = null, ICONS = null, BOUNTY = null, namesReady = null, periods = null;
+const liveNeeded = () => /^#\/(live|todo)(\/|$)/.test(location.hash) || onJobs();
+const JOBSYN = { Ostrons: 'ostron', 'Solaris United': 'solaris', Entrati: 'entrati' };
 const FACTIONS = { 'Steel Meridian': 'steel', 'Arbiters of Hexis': 'hexis', 'Cephalon Suda': 'suda', 'Perrin Sequence': 'perrin', 'Red Veil': 'veil', 'New Loka': 'loka' };
 
 /* ---------- 받아서 확인하기 ---------- */
@@ -26,6 +27,7 @@ function cleanLive(j) {
   return {
     at, sortie: run(j.sortie), archon: run(j.archonHunt), deep: lab('CTLAB'), temporal: lab('CTHEX'),
     missions: lst(j.syndicateMissions).filter(s => Object.hasOwn(FACTIONS, txt(s.syndicateKey)) && Array.isArray(s.nodes) && s.nodes.length).map(s => ({ ...span(s), syn: FACTIONS[s.syndicateKey], nodes: s.nodes.slice(0, 12).map(txt).filter(Boolean) })),
+    jobs: lst(j.syndicateMissions).filter(s => Object.hasOwn(JOBSYN, txt(s.syndicateKey))).flatMap(s => lst(s.jobs).map(b => ({ ...span(s), syn: JOBSYN[s.syndicateKey], en: txt(b.type), table: txt(b.uniqueName).split('/').slice(-2).join('/'), lv: Array.isArray(b.enemyLevels) ? b.enemyLevels.slice(0, 2).map(cnt) : [], xp: Array.isArray(b.standingStages) ? b.standingStages.slice(0, 10).map(cnt) : [], mr: cnt(b.minMR), sky: txt(b.timeBound), vault: b.isVault === true, room: txt(b.locationTag) }))),
     alerts: lst(j.alerts).map(a => { const m = obj(a.mission); return { ...span(a), id: lid(a.id), node: txt(m.node), type: txt(m.type), who: txt(m.faction), lo: cnt(m.minEnemyLevel), hi: cnt(m.maxEnemyLevel), reward: reward(m.reward) }; }),
     invasions: lst(j.invasions).map(i => ({ id: lid(i.id), end: i.completed === true, node: txt(i.node), pct: Number.isFinite(i.completion) ? Math.min(100, Math.max(0, i.completion)) : 0, sides: [obj(i.attacker), obj(i.defender)].map(s => ({ who: txt(s.faction), reward: reward(s.reward) })) })),
     baro: lst(j.voidTraders).length ? lst(j.voidTraders).map(trader) : j.voidTrader ? [trader(j.voidTrader)] : [], varzia: trader(j.vaultTrader),
@@ -39,7 +41,7 @@ function cleanLive(j) {
 }
 function loadNames() { // 이름표와 그림표는 이 화면들에서만 필요해서 그때 불러온다. 기록된 해시와 다르면 브라우저가 실행하지 않는다
   return namesReady ??= new Promise(done => {
-    let n = 0; const all = document.querySelectorAll('meta[name=table]'), end = () => { if (++n < all.length) return; NAMES = window.WF_NAMES || null; ICONS = window.WF_ICONS || null; if (!NAMES || !ICONS) namesReady = null; done(); };
+    let n = 0; const all = document.querySelectorAll('meta[name=table]'), end = () => { if (++n < all.length) return; NAMES = window.WF_NAMES || null; ICONS = window.WF_ICONS || null; BOUNTY = window.WF_BOUNTY || null; if (!NAMES || !ICONS || !BOUNTY) namesReady = null; done(); };
     if (!all.length) return done();
     for (const m of all) { const s = document.createElement('script'); s.src = m.content; s.integrity = m.dataset.integrity; s.onload = s.onerror = end; document.head.append(s); }
   });
@@ -56,6 +58,7 @@ async function refreshLive(byHand) {
   if (byHand) toast(liveErr ? '정보를 받지 못했습니다. 잠시 뒤 다시 해 보세요.' : '새로 받았습니다.');
 }
 function softRender() { // 글을 적는 중이면 지워지지 않게 다음으로 미룬다
+  if (location.hash.startsWith('#/s/')) return jobsRefresh();
   const a = document.activeElement;
   if (!liveNeeded() || (a?.closest('[data-taskadd]') && a.value)) return;
   if (pressing) { renderLater = true; return; }
@@ -110,6 +113,49 @@ function taskSteps(id) {
   const r = { sortie: live.sortie, archon: live.archon, deep: live.deep, temporal: live.temporal }[id];
   return r && isOn(r) && r.steps.length ? `<ol class="steps">${r.steps.map(s => `<li><b>${esc(typeKo(s.type))}</b><span>${[s.node && esc(nodeKo(s.node)), s.mod && esc(modKo(s.mod))].filter(Boolean).join('<br>')}</span></li>`).join('')}</ol>` : '';
 }
+/* ---------- 신디케이트 화면의 의뢰 ----------
+   오스트론, 솔라리스 연합, 엔트라티, 네크랄로이드는 지금 나온 의뢰를, 나머지는 바뀌지 않는 단계별 보상표를 보여 준다 */
+const FIXED = { cavia: 'EntratiLabJobMissionReward/Tier?TableRewards', holdfasts: 'ZarimanJobMissionRewards/Tier?Table#Rewards', hex: '1999MissionRewards/Tier?BountyRewards' };
+const TOKEN = 100, openJob = new Set(); // 어머니 토큰 1개 = 평판 100
+const jobSyn = () => SYN[location.hash.slice(4)], onJobs = () => location.hash.startsWith('#/s/') && ['ostron', 'solaris', 'entrati', 'necraloid'].includes(location.hash.slice(4));
+const jobName = b => b.vault ? `격리 금고 ${/^Chamber[A-Z]$/.test(b.room) ? b.room.slice(-1) + ' 챔버' : ''}`.trim() : BOUNTY && Object.hasOwn(BOUNTY.jobs, b.en.toLowerCase()) ? BOUNTY.jobs[b.en.toLowerCase()] : b.en;
+function jobGoods(k) {
+  const l = BOUNTY && Object.hasOwn(BOUNTY.tables, k) ? BOUNTY.tables[k] : [];
+  return l.length ? `<ul class="gifts">${l.map(r => { const [i, lo = 1, hi = lo] = [].concat(r), [name, p] = BOUNTY.items[i]; return `<li>${pic(iconOf(p === 'endo' || p === 'credits' ? 't' : 'm', p))}<span>${esc(name)}${hi > 1 ? ` <span class="num">${lo < hi ? fmt(lo) + '~' : ''}${fmt(hi)}</span>` : ''}</span></li>`; }).join('')}</ul>` : '<p class="dim">보상 정보가 없습니다.</p>';
+}
+const jobRow = (id, name, sub, right, body) => `<details class="job" data-job="${esc(id)}" ${openJob.has(id) ? 'open' : ''}><summary><span><b>${esc(name)}</b>${sub ? `<small>${sub}</small>` : ''}</span>${right}</summary><div>${body}</div></details>`;
+function jobsBody(s) {
+  if (FIXED[s.id]) {
+    if (!BOUNTY) return '<p>받는 중입니다.</p>';
+    const l = [...'ABCDEF'].map(c => [FIXED[s.id].replace('?', c).replace('#', ''), FIXED[s.id].replace('?', c).replace('#', 'A')].find(k => Object.hasOwn(BOUNTY.tables, k))).filter(Boolean);
+    return (s.id === 'holdfasts' ? `<p>난이도에 따라 ${esc(itemName('Voidplume Quill'))} 1~5개를 받습니다. 1개를 교환하면 평판 2,500입니다.</p>` : '<p class="dim">의뢰별 평판은 확인된 수치가 없어 보상만 적었습니다.</p>') + l.map((k, n) => jobRow(s.id + n, `${n + 1}단계 의뢰`, '', '', jobGoods(k))).join('');
+  }
+  if (!live || !BOUNTY) return liveErr ? '<p>정보를 받지 못했습니다. 인터넷 연결을 확인하고 잠시 뒤 다시 열어 보세요.</p>' : '<p>받는 중입니다.</p>';
+  const syn = s.id === 'necraloid' ? 'entrati' : s.id, l = live.jobs.filter(b => b.syn === syn && isOn(b) && (s.id !== 'necraloid' || b.vault)).sort((a, b) => a.vault - b.vault || !!a.sky - !!b.sky || a.lv[0] - b.lv[0]); if (!l.length) return '<p>새 의뢰를 기다리는 중입니다.</p>';
+  return `<p class="reset"><span>의뢰가 바뀌기까지</span>${untilTag(l[0].to)}</p>` + l.map((b, n) => {
+    const sum = b.xp.reduce((a, x) => a + x, 0), tok = syn === 'entrati', hard = b.lv[0] >= 100, name = jobName(b);
+    const sub = [hard ? '강철의 길' : b.lv.length > 1 ? `레벨 ${b.lv[0]}-${b.lv[1]}` : '', b.mr ? `마스터리 ${b.mr} 이상` : '', b.sky === 'day' ? '아이돌론 평원이 낮일 때' : b.sky === 'night' ? '아이돌론 평원이 밤일 때' : ''].filter(Boolean).join(' · ');
+    const right = `<span class="rep"><b class="num">${tok ? `${fmt(sum)}개` : fmt(sum)}</b><small>${tok ? '어머니 토큰' : '평판'}</small></span>`;
+    const steps = `<p class="small dim">단계별 ${b.xp.map(fmt).join(' · ')}${tok ? `, 모두 교환하면 평판 ${fmt(sum * TOKEN)}` : left(s) ? `, 오늘 한도까지 ${Math.ceil(left(s) / sum)}회` : ', 오늘 한도를 채웠습니다'}</p>`;
+    return jobRow(`${s.id}:${b.en}:${b.lv[0]}`, name, sub, right, (sum ? steps : '') + jobGoods(b.table) + (tok || !sum ? '' : `<button data-act="jobdone" data-n="${sum}" data-i="job${n}" aria-label="${esc(name)} 완료, 평판 ${fmt(sum)} 추가">완료, 평판 ${fmt(sum)} 추가</button>`));
+  }).join('');
+}
+const jobsState = s => FIXED[s.id] ? !!BOUNTY + '' : [!!BOUNTY, liveErr && !live, live?.jobs.filter(b => isOn(b)).map(b => b.to + b.en)].join();
+let jobsShown = '';
+function jobsPanel(s) { // 신디케이트 화면을 그릴 때 부른다
+  if (!FIXED[s.id] && !['ostron', 'solaris', 'entrati', 'necraloid'].includes(s.id)) return '';
+  if (!BOUNTY) loadNames().then(jobsRefresh);
+  jobsShown = jobsState(s);
+  return fold('d-jobs', 'panel jobs', s.id === 'necraloid' ? '격리 금고 의뢰' : '의뢰', '', `<div id="jobs">${jobsBody(s)}</div>`);
+}
+function jobsRefresh() { // 화면의 다른 입력을 건드리지 않게 의뢰 부분만, 내용이 달라졌을 때만 바꾼다
+  const s = jobSyn(), box = document.getElementById('jobs'); if (!s || !box) return;
+  const now = jobsState(s); if (now === jobsShown) return;
+  const had = box.contains(document.activeElement); jobsShown = now; box.innerHTML = jobsBody(s);
+  if (had) box.closest('details').querySelector('summary').focus({ preventScroll: true });
+}
+document.addEventListener('toggle', e => { const d = e.target; if (d.dataset?.job && d.isConnected) d.open ? openJob.add(d.dataset.job) : openJob.delete(d.dataset.job); }, true);
+
 /* 할 일의 '기간 한정'에 넣을 것 */
 const alertAt = a => [nodeKo(a.node), typeKo(a.type), sideKo(a.who)].filter(Boolean).map(esc).join(' · ') + (a.hi ? ` · 레벨 ${a.lo}-${a.hi}` : '');
 const firstPic = l => pic(l.map(itemPic).find(Boolean));
@@ -171,6 +217,7 @@ function livePage() {
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
+  if (b.dataset.act === 'jobdone') { const s = jobSyn(), n = +b.dataset.n; if (s && n) change(() => gain(s, n)); }
   if (b.dataset.act === 'livenow') refreshLive(true);
   if (b.dataset.act === 'fis') { fisMode = b.dataset.i; render(); }
 });
