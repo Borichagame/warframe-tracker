@@ -26,6 +26,7 @@ function normalize(raw) {
     const rank = lv.length ? int(r.rank ?? Math.max(0, lv[0]), lv[0], lv.at(-1)) : 0;
     const x = { rank, standing: 0, hide: !!r.hide, joined: !!r.joined || rank !== 0, week: typeof r.week === 'string' ? r.week : '', shroom: int(r.shroom, 0, 16) };
     if (typeof r.on === 'boolean') x.on = r.on;
+    if (r.up === false) x.up = false;
     x.standing = int(r.standing, ...range(s, x)); st.syn[s.id] = x;
   }
   for (const k of [FACTION, ...D.syn.map(s => s.id)]) st.daily[k] = int(obj(raw.daily)[k], 0, 1e6);
@@ -385,7 +386,9 @@ document.addEventListener('change', async e => {
   if (d.rel !== undefined) return change(() => { state.relations = t.checked; });
   if (d.show) return change(() => { state.syn[d.show].hide = !t.checked; });
   if (d.joined) return change(() => { state.syn[d.joined].joined = t.checked; });
-  if (d.week) return change(() => { const s = SYN[d.week], x = state.syn[s.id]; x.week = t.checked ? weekKey() : ''; x.rank = int(x.rank + (t.checked ? 1 : -1), 1, maxRank(s)); });
+  if (d.week) return change(() => { const s = SYN[d.week], x = state.syn[s.id]; x.week = t.checked ? weekKey() : '';
+    if (t.checked) { if (x.rank < maxRank(s)) { x.rank++; delete x.up; } else x.up = false; } // 이미 최고 등급이면 오르지 않는다
+    else { if (x.up !== false) x.rank = Math.max(1, x.rank - 1); delete x.up; } });
   if (d.rank) return change(() => { const s = SYN[d.rank], x = state.syn[s.id]; x.rank = +t.value; if (x.rank !== 0) x.joined = true; x.standing = int(x.standing, ...range(s, x)); });
   if (d.standing) return change(() => { const s = SYN[d.standing], x = state.syn[s.id]; x.standing = int(t.value, ...range(s, x)); });
   if (d.daily) return change(() => { state.daily[pool(SYN[d.daily])] = int(t.value, 0, cap()); });
