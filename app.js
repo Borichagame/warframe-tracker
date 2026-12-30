@@ -5,6 +5,9 @@ for (const s of D.syn) s.offers.forEach((o, i) => { const n = window.WF_IMG.m[s.
 const matImg = k => imgUrl(window.WF_MATIMG[k]);
 const SYN = Object.fromEntries(D.syn.map(s => [s.id, s]));
 const app = document.getElementById('app');
+// 신디케이트(#/s/이름)는 보던 화면 위에 팝업으로 뜬다. 그동안 뒤에 그릴 화면의 주소
+let synBase = '#/';
+const synAt = (h = location.hash) => h.startsWith('#/s/') ? SYN[h.slice(4)] : undefined, pageHash = () => synAt() ? synBase : location.hash;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => Number(n).toLocaleString('ko-KR');
 const int = (v, lo, hi) => Math.min(hi, Math.max(lo, Math.trunc(Number(v)) || 0));
@@ -34,6 +37,7 @@ function normalize(raw) {
   for (const k of Object.keys(obj(raw.own))) if (keys.has(k)) st.own[k] = 1;
   st.todo = normalizeTodo(raw.todo);
   st.wf = normalizeWf(raw.wf);
+  st.shop = normalizeShop(raw.shop);
   return st;
 }
 let state, undoState = null, storageOK = true, pressing = false, renderLater = false;
@@ -128,9 +132,9 @@ const fold = (id, cls, title, sub, body, attr = '') => `<details class="fold ${c
 const matCell = (k, body) => `<div class="item mt"><span class="pic"><img src="${esc(matImg(k))}" alt="" loading="lazy" width="56" height="56"></span><div>${body}</div></div>`;
 
 /* ---------- 목록/타일 보기 (화면마다 따로 기억) ---------- */
-const VIEWKEY = 'wf-syndicate-view-v1', tile = { offer: false, mat: false, todo: false, live: false };
-const VIEWS = [['offer', '보상'], ['mat', '승급 재료'], ['todo', '할 일'], ['live', '상인·얼럿']];
-try { const v = JSON.parse(localStorage.getItem(VIEWKEY)); for (const k in tile) tile[k] = v?.[k] === true; } catch { /* 기본값은 목록 */ }
+const VIEWKEY = 'wf-syndicate-view-v1', tile = { offer: false, mat: false, todo: false, live: false, shop: true };
+const VIEWS = [['offer', '보상'], ['mat', '승급 재료'], ['todo', '할 일'], ['live', '상인·얼럿'], ['shop', '상점 물건']];
+try { const v = JSON.parse(localStorage.getItem(VIEWKEY)); for (const k in tile) tile[k] = k === 'shop' && v?.shop === undefined ? true : v?.[k] === true; } catch { /* 기본값은 목록 */ }
 function setView(k, on) { for (const n in tile) if (k === 'all' || k === n) tile[n] = on; try { localStorage.setItem(VIEWKEY, JSON.stringify(tile)); } catch { /* 보기 설정은 잃어도 된다 */ } render(); }
 const viewBtns = (k, name = '') => `<span class="join" role="group" aria-label="${name}${name ? ' ' : ''}보기 방식">${[['목록', false], ['타일', true]].map(([t, on]) => { const p = k === 'all' ? Object.values(tile).every(v => v === on) : tile[k] === on; return `<button data-act="view${+on}" data-id="${k}" aria-pressed="${p}" class="${p ? 'main' : ''}">${t}</button>`; }).join('')}</span>`;
 const tabs = (name, l) => `<nav class="tabs" aria-label="${name}">${l.map(([href, t, on, n]) => `<a href="${href}" ${on ? 'aria-current="page"' : ''}>${t}${n ? ` <small>${n}</small>` : ''}</a>`).join('')}</nav>`;
@@ -200,14 +204,14 @@ function side() {
   if (ic.getAttribute('src') !== src) { ic.style.visibility = ''; ic.src = src; }
   document.getElementById('mrname').textContent = state.mr > 30 ? `레전더리 ${state.mr - 30}` : '';
   document.getElementById('cap').textContent = fmt(cap());
-  const mat = location.hash === '#/materials', l = mat ? matGroups().map(g => g.s) : ORDER.filter(s => !state.syn[s.id].hide);
+  const mat = pageHash() === '#/materials', l = mat ? matGroups().map(g => g.s) : ORDER.filter(s => !state.syn[s.id].hide);
   const li = (s, on, num, pct, tag) => `<li style="${colors(s)}"><${tag} ${on}>${emblem(s)}<span class="n">${esc(nm(s))}</span>${num}<i style="width:${pct}%"></i></${tag.split(' ')[0]}></li>`;
   const rows = l.map(s => {
     if (mat) { const g = matGroups().find(g => g.s === s), p = mv.pick.includes(s.id);
       return li(s, `aria-pressed="${p}"`, `<b class="${g.keys.length ? 'frac' : ''}">${g.keys.length ? `${g.ok}/${g.keys.length}<span class="sr"> 재료 모음</span>` : ''}</b>`, g.keys.length ? g.ok / g.keys.length * 100 : 0, `button data-act="pick" data-id="${s.id}"`); }
     const x = state.syn[s.id], [lo, hi] = range(s, x), r = s.ranks.find(r => r.r === x.rank);
     const pct = s.mode ? x.rank / maxRank(s) * 100 : (x.rank < 0 ? (x.standing - lo) / (hi - lo) : Math.max(0, x.standing) / hi) * 100;
-    return li(s, location.hash === '#/s/' + s.id ? 'aria-current="page"' : '', `<span class="t">${s.ranks.length ? esc(r?.ko || r?.en || '') : '평판'}</span><b>${s.ranks.length ? x.rank + '<span class="sr">등급</span>' : Math.floor(pct) + '%'}</b>`, pct, `a href="#/s/${s.id}"`); }).join('');
+    return li(s, '', `<span class="t">${s.ranks.length ? esc(r?.ko || r?.en || '') : '평판'}</span><b>${s.ranks.length ? x.rank + '<span class="sr">등급</span>' : Math.floor(pct) + '%'}</b>`, pct, `a href="#/s/${s.id}"`); }).join('');
   const has = mat && mv.pick.some(id => l.some(s => s.id === id));
   const html = fold(mat ? 'side-mat' : 'side', 'ranks' + (has ? ' has' : ''), mat ? '재료 볼 곳' : '평판 등급', '', `<ul>${rows}</ul>`), box = document.getElementById('ranks');
   if (box.dataset.html !== html) {
@@ -241,7 +245,7 @@ const rankNeed = r => { const t = [money(r.money), r.r > 0 ? `평판 ${fmt(D.max
   return (r.items.length ? `<ul class="plain">${r.items.map(i => `<li>${esc(itemName(i[0]))} <b class="num">${fmt(i[1])}</b>${MAT[i[0]] ? `<span class="at">${esc(MAT[i[0]][1])}</span>` : ''}</li>`).join('')}</ul>` : '') + (t || (r.items.length ? '' : '없음')); };
 function detail(s) {
   const x = state.syn[s.id], n = next(s), [lo, hi] = range(s, x), dm = daysToMax(s);
-  let h = `<div class="row sp"><a href="#/">← 신디케이트</a><button class="link" data-act="${active(s) ? 'off' : 'on'}" data-id="${s.id}">${active(s) ? '진행 중에서 빼기' : '진행 중에 추가'}</button></div><section class="hero" style="${colors(s)}">${face(s, true)}<div class="txt"><div><h1>${esc(nm(s))}</h1>${s.ko ? `<p>${esc(s.en)}</p>` : ''}</div><dl><dt>NPC</dt><dd><b>${esc(s.npc)}</b>${s.npcEn !== s.npc ? ` (${esc(s.npcEn)})` : ''}, ${esc(s.role)}</dd>${s.planet === RELAY ? `<dt>지역</dt><dd>${RELAY}</dd><dt>위치</dt><dd>${esc(s.place)}, ${esc(s.spot)}</dd>` : `<dt>행성</dt><dd>${esc(s.planet)}</dd><dt>지역</dt><dd>${esc(s.place)}</dd><dt>위치</dt><dd>${esc(s.spot)}</dd>`}${s.where ? `<dt>이용 가능</dt><dd>${esc(s.where)}</dd>` : ''}${s.quest ? `<dt>조건</dt><dd>${esc(s.quest)}</dd>` : ''}${s.rel ? `<dt>관계</dt><dd>동맹 ${esc(nm(SYN[s.rel[0]]))}, 대립 ${esc(nm(SYN[s.rel[1]]))}, 적대 ${esc(nm(SYN[s.rel[2]]))}</dd>` : ''}</dl></div></section>`;
+  let h = `<div class="wfbar"><div><h2 id="wfname">${esc(nm(s))}</h2>${s.ko ? `<small class="dim">${esc(s.en)}</small>` : ''}</div><button class="link" data-act="${active(s) ? 'off' : 'on'}" data-id="${s.id}">${active(s) ? '진행 중에서 빼기' : '진행 중에 추가'}</button><button class="x" data-act="wfclose" aria-label="닫기">×</button></div><section class="hero" style="${colors(s)}">${face(s, true)}<div class="txt"><dl><dt>NPC</dt><dd><b>${esc(s.npc)}</b>${s.npcEn !== s.npc ? ` (${esc(s.npcEn)})` : ''}, ${esc(s.role)}</dd>${s.planet === RELAY ? `<dt>지역</dt><dd>${RELAY}</dd><dt>위치</dt><dd>${esc(s.place)}, ${esc(s.spot)}</dd>` : `<dt>행성</dt><dd>${esc(s.planet)}</dd><dt>지역</dt><dd>${esc(s.place)}</dd><dt>위치</dt><dd>${esc(s.spot)}</dd>`}${s.where ? `<dt>이용 가능</dt><dd>${esc(s.where)}</dd>` : ''}${s.quest ? `<dt>조건</dt><dd>${esc(s.quest)}</dd>` : ''}${s.rel ? `<dt>관계</dt><dd>동맹 ${esc(nm(SYN[s.rel[0]]))}, 대립 ${esc(nm(SYN[s.rel[1]]))}, 적대 ${esc(nm(SYN[s.rel[2]]))}</dd>` : ''}</dl></div></section>`;
   h += `<div class="cols"><section class="panel" style="${colors(s)}"><h2>내 진행 상황</h2>`;
   if (s.mode) h += weekly(s);
   if (!s.mode) {
@@ -249,7 +253,7 @@ function detail(s) {
     h += addForm(s, true) + meter(s.cap ? '현재 평판' : '등급 평판', `data-standing="${s.id}"`, x.standing, hi, bar(x.rank < 0 ? x.standing - lo : x.standing, x.rank < 0 ? hi - lo : hi, 'st'))
       + meter(`오늘${s.cat === 'faction' ? ' <small>팩션 6곳 합계</small>' : ''}`, `data-daily="${s.id}"`, u, cap(), bar(u, cap(), 'day'));
   }
-  if (s.ranks.length && s.mode !== 'mushroom') h += `<div class="rk"><div class="row sp"><span>등급</span><b>${esc(rankTitle(s))}</b></div><div role="group" aria-label="등급">${s.ranks.map(r => `<button data-act="rank" data-id="${s.id}" data-i="${r.r}" aria-pressed="${r.r === x.rank}" aria-label="${r.r}등급 ${esc(r.ko || r.en)}">${r.r}</button>`).join('')}</div>${s.ranks.find(r => r.r === 0)?.money && x.rank === 0 ? `<label class="chk"><input type="checkbox" data-joined="${s.id}" ${x.joined ? 'checked' : ''}> 가입함</label>` : ''}</div>`;
+  if (s.ranks.length && s.mode !== 'mushroom') h += `<div class="rk"><div class="row sp"><span>등급</span><b>${esc(rankTitle(s))}</b></div><div role="group" aria-label="등급">${s.ranks.map(r => `<button data-act="rank" data-id="${s.id}" data-i="${r.r}" aria-pressed="${r.r === x.rank}" aria-label="${r.r} 등급 ${esc(r.ko || r.en)}">${r.r}</button>`).join('')}</div>${s.ranks.find(r => r.r === 0)?.money && x.rank === 0 ? `<label class="chk"><input type="checkbox" data-joined="${s.id}" ${x.joined ? 'checked' : ''}> 가입함</label>` : ''}</div>`;
   if (!s.mode) {
     if (dm) h += `<p class="small dim">${dm.need ? `끝까지 평판 ${fmt(dm.need)}, 매일 채우면 ${dm.days}일` : '평판을 모두 채웠습니다'}</p>`;
   }
@@ -266,7 +270,7 @@ const offerItem = (s, o) => { const k = offKey(s, o), own = state.own[k], name =
   if (tile.offer) return `<li class="${own ? 'own' : ''}"><div class="pic ${o[6] ? 'lt' : ''}"><img src="${esc(o[5])}" alt="" loading="lazy" width="96" height="96"></div><label class="tick"><input type="checkbox" data-own="${esc(k)}" ${own ? 'checked' : ''} aria-label="${name} 보유"></label><p class="nm">${name}</p>${o[1] && o[1] !== o[0] ? `<p class="dim small">${esc(o[0])}</p>` : ''}<p class="cost small"><span>${o[3] === null || o[3] === undefined ? '' : o[3] + '등급'}</span><b class="num">${fmt(o[2])}${o[4] ? ` ${esc(curName(o[4]))}` : ''}</b></p></li>`;
   return `<tr class="${own ? 'own' : ''}"><td><input type="checkbox" data-own="${esc(k)}" ${own ? 'checked' : ''} aria-label="${esc(o[1] || o[0])} 보유"></td><td><div class="item"><span class="pic ${o[6] ? 'lt' : ''}"><img src="${esc(o[5])}" alt="" loading="lazy" width="56" height="56"></span><div>${two(o[1], o[0])}</div></div></td><td>${o[3] ?? ''}</td><td class="r">${fmt(o[2])}${o[4] ? ` ${esc(curName(o[4]))}` : ''}</td></tr>`; };
 function fillOffers() {
-  const s = SYN[location.hash.slice(4)], body = document.getElementById('ol'); if (!s || !body) return;
+  const s = synAt(), body = document.getElementById('ol'); if (!s || !body) return;
   const q = filt.q.trim().toLowerCase();
   const l = s.offers.filter(o => (!q || (o[0] + ' ' + o[1]).toLowerCase().includes(q)) && (filt.r === '' || String(o[3] ?? 'x') === filt.r) && (!filt.o || !state.own[offKey(s, o)])).sort((a, b) => (a[3] ?? 99) - (b[3] ?? 99));
   body.innerHTML = l.map(o => offerItem(s, o)).join('') || (tile.offer ? '<li class="none">조건에 맞는 보상이 없습니다.</li>' : '<tr><td colspan="4">조건에 맞는 보상이 없습니다.</td></tr>');
@@ -323,19 +327,19 @@ function settings() {
 let lastHash = null, lastPage = null;
 function focusTop() { const t = app.querySelector('h1') || app; t.tabIndex = -1; t.focus({ preventScroll: true }); }
 function render() {
-  const h = location.hash || '#/', hp = h.replace(/^(#\/(?:live|frames|weapons|modular|pets))\/.*/, '$1'), y = scrollY, tabbed = hp === lastPage && h !== lastHash && document.activeElement?.closest('.tabs'), a = document.activeElement;
+  const h = location.hash || '#/', s = synAt(h); if (!s) synBase = h.replace(/^(#\/(?:frames|weapons|modular|pets|shop))\/.*/, '$1');
+  const hp = (s ? synBase : h).replace(/^(#\/(?:live|frames|weapons|modular|pets|shop))\/.*/, '$1'), y = scrollY, tabbed = hp === lastPage && h !== lastHash && document.activeElement?.closest('.tabs'), a = document.activeElement;
   const mark = a && app.contains(a) ? ['act', 'gain', 'sel', 'inv', 'at', 'standing', 'daily', 'own', 'week', 'joined', 'show', 'rel', 'task', 'taskshow', 'once', 'wfed', 'wfp'].filter(k => a.dataset[k] !== undefined).map(k => `[data-${k}="${CSS.escape(a.dataset[k])}"]`).join('') + (a.dataset.id ? `[data-id="${a.dataset.id}"]` : '') + (a.dataset.i ? `[data-i="${a.dataset.i}"]` : '') : '';
-  const s = h.startsWith('#/s/') && SYN[h.slice(4)], page = { '#/todo': todo, '#/live': livePage, '#/frames': frames, '#/weapons': frames, '#/modular': frames, '#/pets': frames, '#/materials': materials, '#/settings': settings }[hp];
+  const page = { '#/todo': todo, '#/live': livePage, '#/frames': frames, '#/weapons': frames, '#/modular': frames, '#/pets': frames, '#/shop': shops, '#/materials': materials, '#/settings': settings }[hp];
   if (h !== lastHash) filt = { q: '', r: '', o: false };
-  app.innerHTML = s ? detail(s) : page ? page() : home();
+  app.innerHTML = page ? page() : home();
   wfPop(h);
-  if (s) { document.getElementById('q').value = filt.q; document.getElementById('fr').value = filt.r; document.getElementById('fo').checked = filt.o; fillOffers(); }
-  document.title = (s ? nm(s) + ' | ' : { '#/todo': '할 일 | ', '#/live': '상인·얼럿 | ', '#/frames': '워프레임 | ', '#/weapons': '무기 | ', '#/modular': '조합 무기 | ', '#/pets': '동반자 | ', '#/materials': '승급 재료 | ', '#/settings': '설정 | ' }[hp] || '') + '워프레임 트래커';
-  document.querySelectorAll('[data-nav]').forEach(n => (n.dataset.nav === (s || !page || page === materials ? 'home' : page === frames ? 'frames' : hp.slice(2))) ? n.setAttribute('aria-current', s || h !== hp || (page === frames && hp !== '#/frames') ? 'true' : 'page') : n.removeAttribute('aria-current'));
+  document.title = (s ? nm(s) + ' | ' : { '#/todo': '할 일 | ', '#/live': '상인·얼럿 | ', '#/frames': '워프레임 | ', '#/weapons': '무기 | ', '#/modular': '조합 무기 | ', '#/pets': '동반자 | ', '#/shop': '상점 | ', '#/materials': '승급 재료 | ', '#/settings': '설정 | ' }[hp] || '') + '워프레임 트래커';
+  document.querySelectorAll('[data-nav]').forEach(n => (n.dataset.nav === (!page || page === materials ? 'home' : page === frames ? 'frames' : hp.slice(2))) ? n.setAttribute('aria-current', h !== hp || (page === frames && hp !== '#/frames') ? 'true' : 'page') : n.removeAttribute('aria-current'));
   document.body.dataset.page = page ? hp.slice(2) : '';
   side();
   if (tabbed) { scrollTo(0, y); app.querySelector('.tabs [aria-current]')?.focus({ preventScroll: true }); }
-  else if (h !== lastHash && page === frames && lastPage === hp) { scrollTo(0, y); if (!wfBox.open && a?.matches('[data-wfgo], [data-act="wff"]')) app.querySelector(a.dataset.act ? '[data-act="wff"][aria-pressed="true"]' : `[href="${CSS.escape(a.getAttribute('href'))}"]`)?.focus({ preventScroll: true }); } // 팝업만 열고 닫는다
+  else if (h !== lastHash && (page === frames || page === shops || s || synAt(lastHash || '')) && lastPage === hp) { scrollTo(0, y); if (!wfBox.open && a?.matches('[data-wfgo], a[href^="#/s/"], [data-act="wff"]')) app.querySelector(a.dataset.act ? '[data-act="wff"][aria-pressed="true"]' : `[href="${CSS.escape(a.getAttribute('href'))}"]`)?.focus({ preventScroll: true }); } // 팝업만 열고 닫는다
   else if (h !== lastHash) { if (lastHash !== null) focusTop(); scrollTo(0, 0); } else { scrollTo(0, y); if (mark) { app.querySelector(mark)?.focus({ preventScroll: true }); if (!app.contains(document.activeElement)) { const b = a.dataset.id && app.querySelector(`button[data-id="${a.dataset.id}"]:not(:disabled)`); b ? b.focus({ preventScroll: true }) : focusTop(); } } }
   lastHash = h; lastPage = hp; tick(); refreshLive();
 }

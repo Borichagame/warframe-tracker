@@ -26,6 +26,9 @@ def key(s):  # live.js의 nameKey와 같아야 한다
 item, act, own = {}, {}, {}
 GJ = json.loads(re.search(r'window\.WF_GEAR=(.*);\s*$', open('gear.js', encoding='utf8').read()).group(1)) # 무기와 동반자 화면
 GMAT, GEAR = {m[2] for m in GJ['m']}, {o['i'] for g in GJ['w'] + GJ['c'] + GJ['p'] for o in g}
+SHOP = set() # 상점 화면의 품목과 재화 열쇠
+for g in json.loads(re.search(r'window\.WF_SHOPS=(.*);\s*$', open('shops.js', encoding='utf8').read()).group(1))['s']: SHOP |= {i[2] for x in g['g'] for i in x['i']}
+SHOP |= {c[2] for c in json.loads(re.search(r'window\.WF_SHOPS=(.*);\s*$', open('shops.js', encoding='utf8').read()).group(1))['c']}
 SPECIAL = re.compile(r"VoidTrader|Baro|Prisma|Prime|Ki'?teer", re.I)
 PICK = {'Weapons': None, 'Warframes': None, 'Sentinels': None, 'Arcanes': None, 'Relics': re.compile('Bronze$'), 'Bundles': re.compile('MegaPrimeVault'),
         'Resources': re.compile(r'MiscItems|/Research/|Recipes/|TauPerita|HighMoon|' + SPECIAL.pattern, re.I), 'Customs': SPECIAL, 'Flavour': SPECIAL, 'Gear': SPECIAL, 'Upgrades': re.compile('/Expert/')}
@@ -53,6 +56,10 @@ for f in ('Resources', 'Gear'):
     for k, v in R('Export' + f).items():
         if k in seen and k not in item and find(v.get('icon')): item[k] = find(v['icon'])
 for k, (p, h) in NEW['icons'].items(): item[k] = p
+for f in [n[8:-5] for n in tar.getnames() if re.match(r'package/Export\w+\.json$', n) and not re.search('Vendors|Rewards|Images|Recipes|Codex|Challenges', n)]: # 상점 품목
+    d = R(f)
+    for k, v in d.items() if isinstance(d, dict) else ():
+        if isinstance(v, dict) and k not in item and key(k) in SHOP and find(v.get('icon')): item[k] = find(v['icon'])
 for k, v in R('ExportNightwave')['challenges'].items():
     ic = find(v.get('icon'))
     if ic: act[k.split('/')[-1].lower()] = ic
@@ -68,7 +75,10 @@ OWN = dict(sortie=P + 'Episodes/Hardcore/Sortie.png', nwday=P + 'Player/NoraNigh
   syndmission=P + 'Episodes/Weekly/SyndicateDailies.png', firstwin=S + 'Currency/GenericCreditIcon.png', kim=P + 'Player/AmirPixelGlyph.png', tauincursion=S + 'Resources/Tau/TwelveResourceCurrencyItem.png',
   acrithisday=S + 'Captura/Duviri/DuviriDragonArena.png', marie=P + 'Player/TennobaumMarieGlyph.png', descendiahard=P + 'Player/StarDaysRoatheGlyph.png', icebind=S + 'PlayerShip/Railjack/HoodOrnament/CryobellHoodOrnament.png',
   invigoration=S + 'Resources/CraftingComponents/InfestedFoundryArchonShardUpgradeFeatureItem.png', eximus=S + 'Gear/Spawners/SurgeEximusBall.png', clan=S + 'Cosmetics/Sigils/ClanSigilBasic.png', kaya=S + 'Resources/1999Wf/PixChip.png',
-  natahgasa=S + 'Resources/CraftingComponents/OmegaForma.png', catulast=S + 'Currency/Aya.png', kuvashop=S + 'Resources/EntropicKuva.png', kdrive=S + 'Hoverboard/Scrawl/HoverboardStickerA.png', ticker=P + 'Player/StarDaysTicker2023512.png')
+  natahgasa=S + 'Resources/CraftingComponents/OmegaForma.png', catulast=S + 'Currency/Aya.png', kuvashop=S + 'Resources/EntropicKuva.png', kdrive=S + 'Hoverboard/Scrawl/HoverboardStickerA.png', ticker=P + 'Player/StarDaysTicker2023512.png',
+  otak=P + 'Player/Xmas20Otak.png', grandmother=P + 'Player/Xmas20GMother.png', son=P + 'Player/Xmas20Son.png', father=P + 'Player/Xmas20Father.png', loid=S + 'ShipDecos/Posters/LoidPortrait.png', hunhow=S + 'Resources/Quests/HunhowTrinket.png',
+  eleanor=P + 'Player/EleanorAccoladeGlyph.png', ordis=P + 'Player/ConqueraOrdisGlyph.png', littleduck=P + 'Player/CommunityLittleDuckGraffitiGlyph.png', business=P + 'Syndicates/FactionSigilBusiness.png', koumei=P + 'Player/KoumeiAvatarBright.png',
+  zorba=S + 'Cosmetics/Syandanas/ZorbaScarf.png', melica=S + 'Captura/Zariman/ZarMelicaLab.png')
 for n, ic in OWN.items():
     if find(ic): own[n] = find(ic)
     else: print('이미지 없음:', n, [k for k in I if 'redit' in k and 'contentHash' in I[k]][:12] if n == 'credits' else ic)

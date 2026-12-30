@@ -3,13 +3,13 @@
 const WFT = { frames: ['워프레임', () => window.WF_FRAMES?.f, () => window.WF_FRAMES.m], weapons: ['무기', () => window.WF_GEAR?.w, () => window.WF_GEAR.m], modular: ['조합 무기', () => window.WF_GEAR?.p, () => window.WF_GEAR.m], pets: ['동반자', () => window.WF_GEAR?.c, () => window.WF_GEAR.m] };
 const WFC = { weapons: ['주무기', '보조무기', '근접', '아크윙', '동반자 무기'], modular: ['앰프', '조우', '키트건'], pets: ['센티넬', '쿠브로·카밧', '불파파일라·프레데사이트', 'MOA·하운드'] };
 const WFK = ['프리즘', '스캐폴드', '브레이스', '스트라이크', '그립', '링크', '챔버', '주무기 그립', '보조무기 그립', '로더', '완성품']; // 조합 무기의 부품 종류
-const wfTab = (h = location.hash) => h.match(/^#\/(frames|weapons|modular|pets)(?:\/|$)/)?.[1];
+const wfTab = (h = pageHash()) => h.match(/^#\/(frames|weapons|modular|pets|shop)(?:\/|$)/)?.[1];
 const wfSel = { frames: { q: '', f: 'all', c: -1 }, weapons: { q: '', f: 'all', c: -1 }, modular: { q: '', f: 'all', c: -1 }, pets: { q: '', f: 'all', c: -1 } }; // 화면마다 따로 기억하는 검색과 거르기
 let gearReady = null;
 function loadGear() { // 무기와 동반자 표는 커서 그 화면을 열 때만 받는다
   return gearReady ??= new Promise(done => { const m = document.querySelector('meta[name=gear]'), s = document.createElement('script'); s.src = m.content; s.integrity = m.dataset.integrity; s.onload = s.onerror = () => { if (!window.WF_GEAR) gearReady = null; done(); }; document.head.append(s); });
 }
-let wfKind = 0, wfFrom = false, wfOpen = null, wfGone = '';
+let wfKind = 0, wfFrom = false, wfOpen = null, wfGone = '', wfSpot = null; // wfSpot: 누른 링크가 있던 곳(본문, 오른쪽 목록)
 const wfList = t => { const l = ICONS && WFT[t]?.[1](); if (l && !l[0].tab) for (const g of l) g.tab = t; return l || null; };
 const wfMat = (g, i) => WFT[g.tab][2]()[i];
 const INVKEY = /^[\p{L}\d][\p{L}\d '&.-]{0,50}$/u;
@@ -46,7 +46,7 @@ const wfIs = (g, k) => k === 'part' ? !!wfProg(g) : wfState(g)[0] === k && (k !=
 const wfLine = g => { const s = wfState(g), p = wfProg(g); return [s[0] === 'none' && p ? '' : `<small class="${s[2]}">${s[1]}</small>`, p && `<small class="go">${p}</small>`]; };
 const WFF = [['all', '전체'], ['none', '없음'], ['part', '모으는 중'], ['one', '하나뿐'], ['feed', '먹여도 됨'], ['done', '먹이고 보유'], ['lost', '먹이고 없음']];
 const wfPic = f => `<span class="pic">${iconOf('m', f.i) ? `<img src="${esc(iconOf('m', f.i))}" alt="" loading="lazy" width="320" height="320">` : ''}</span>`;
-const wfUrl = g => `#/${g.tab}/` + encodeURIComponent(g[0].en);
+const wfUrl = g => g.ranks ? '#/s/' + g.id : `#/${g.tab}/` + encodeURIComponent(g[0].en);
 const wfStep = f => { const n = wfGet(f).n, e = esc(f.en); return `<span class="step" role="group" aria-label="${esc(f.ko)} 보유 수"><button data-act="wf-" data-id="${e}" aria-label="${esc(f.ko)} 하나 줄이기" ${n ? '' : 'disabled'}>−</button><b class="${n ? '' : 'dim'}">${n}</b><button data-act="wf+" data-id="${e}" aria-label="${esc(f.ko)} 하나 늘리기">+</button></span>`; };
 const wfFed = (f, text) => `<label class="chk"><input type="checkbox" data-wfed="${esc(f.en)}" ${wfGet(f).fed ? 'checked' : ''} aria-label="${esc(f.ko)} 헬민스에 먹임"> ${text}</label>`;
 const wfHave = g => `<ul class="have">${g.map((f, i) => `<li><span>${g.length < 2 ? '보유' : esc(wfShort(f, g))}</span>${wfStep(f)}</li>`).join('')}</ul>`;
@@ -59,7 +59,7 @@ function wfRows() {
   return t === 'modular' ? by(WFK, 'k') : WFC[t] && S.c < 0 ? by(WFC[t], 'c') : li(l);
 }
 function frames() {
-  const t = wfTab(), name = WFT[t][0], head = `<h1>${name}</h1>${tabs('장비', Object.entries(WFT).map(([k, [n]]) => ['#/' + k, n, k === t]))}`;
+  const t = wfTab(), name = WFT[t][0], head = `<h1>${name}</h1>${tabs('장비', Object.entries(WFT).filter(([k]) => k !== 'shop').map(([k, [n]]) => ['#/' + k, n, k === t]))}`;
   if (!wfList(t)) { Promise.all([loadNames(), t === 'frames' || loadGear()]).then(() => { if (wfTab() !== t) return; if (wfList(t)) render(); else { const p = document.getElementById('wfwait'); if (p) p.textContent = '목록을 받지 못했습니다. 인터넷 연결을 확인하고 새로고침하세요.'; } }); return head + '<p id="wfwait">받는 중입니다.</p>'; }
   const S = wfSel[t], all = wfList(t), n = {}, c = {}; for (const x of all) { c[x[0].c] = (c[x[0].c] || 0) + 1; if (S.c < 0 || x[0].c === S.c) { for (const [k] of t === 'frames' ? WFF : GEARF) if (k !== 'all' && wfIs(x, k)) n[k] = (n[k] || 0) + 1; n.all = (n.all || 0) + 1; } }
   const chips = (act, label, l, on) => `<div class="chips" role="group" aria-label="${label}">${l.map(([k, x, num]) => `<button data-act="${act}" data-id="${k}" aria-pressed="${on === k}">${x} <span class="num">${num || 0}</span></button>`).join('')}</div>`;
@@ -104,6 +104,7 @@ function gearDetail(g) {
   return h;
 }
 function wfDetail(g) {
+  if (g.tab === 'shop') return shopDetail(g);
   if (g.tab !== 'frames') return gearDetail(g);
   const n = g[0], a = wfGet(n), kinds = g.filter(f => f.b || f.q), f = kinds[Math.min(wfKind, kinds.length - 1)], r = wfGet(f);
   const kind = x => x === n ? '일반' : x.ko.replace(n.ko + ' ', '');
@@ -117,33 +118,39 @@ function wfDetail(g) {
 const wfBox = document.body.appendChild(Object.assign(document.createElement('dialog'), { id: 'wfpop' }));
 wfBox.setAttribute('aria-labelledby', 'wfname');
 function wfPop(h) {
-  let g = null; try { const t = wfTab(h), en = t && decodeURIComponent(h.slice(t.length + 3)); g = en && wfList(t)?.find(g => g[0].en === en); } catch { /* 잘못된 주소는 목록만 */ }
+  let g = synAt(h) || null; if (!g) try { const t = wfTab(h), en = t && decodeURIComponent(h.slice(t.length + 3)); g = en && wfList(t)?.find(g => g[0].en === en); } catch { /* 잘못된 주소는 목록만 */ }
   const t = document.getElementById('toast');
   if (h !== wfGone) wfGone = '';
   if (!g || wfGone) return wfShut();
   const same = wfBox.open && wfOpen === g, y = same ? wfBox.scrollTop : 0, a = wfBox.contains(document.activeElement) ? document.activeElement : null;
-  const mark = a && !t.contains(a) ? ['act', 'id', 'wfed', 'wfp', 'i', 'inv', 'mi'].filter(k => a.dataset[k] !== undefined).map(k => `[data-${k}="${CSS.escape(a.dataset[k])}"]`).join('') : '', sum = a?.closest('summary')?.parentElement.dataset.fold;
+  const mark = a && !t.contains(a) ? ['act', 'id', 'wfed', 'wfp', 'i', 'inv', 'mi', 'shop', 'view', 'gain', 'at', 'standing', 'daily', 'own', 'week', 'joined'].filter(k => a.dataset[k] !== undefined).map(k => `[data-${k}="${CSS.escape(a.dataset[k])}"]`).join('') : '', sum = a?.closest('summary')?.parentElement.dataset.fold;
   if (!same) wfBox.replaceChildren(document.createElement('div'));
-  wfBox.firstChild.innerHTML = wfDetail(g); wfOpen = g;
+  const opened = same && [...wfBox.querySelectorAll('[data-shr]')].map(d => d.open); // 펼친 재료 목록은 체크해도 그대로
+  wfBox.firstChild.innerHTML = g.ranks ? detail(g) : wfDetail(g); wfOpen = g; wfBox.classList.toggle('syn', !!g.ranks);
+  if (g.ranks) { document.getElementById('q').value = filt.q; document.getElementById('fr').value = filt.r; document.getElementById('fo').checked = filt.o; fillOffers(); }
+  if (opened) wfBox.querySelectorAll('[data-shr]').forEach((d, i) => { d.open = !!opened[i]; });
   if (!wfBox.open) wfBox.showModal();
+  if (!same) wfBox.querySelector('.x').focus({ preventScroll: true });
   wfBox.append(t); // 팝업이 열려 있는 동안에도 알림과 되돌리기를 쓸 수 있게
   wfBox.scrollTop = y;
-  if (same && a && !wfBox.contains(document.activeElement)) (mark && wfBox.querySelector(mark + ':not(:disabled)') || sum && wfBox.querySelector(`[data-fold="${sum}"]>summary`) || wfBox.querySelector('.x')).focus({ preventScroll: true });
+  if (same && a && !wfBox.contains(document.activeElement)) (mark && wfBox.querySelector(mark + ':not(:disabled)') || g.ranks && a.dataset.id && wfBox.querySelector(`button[data-id="${CSS.escape(a.dataset.id)}"]:not(:disabled)`) || sum && wfBox.querySelector(`[data-fold="${sum}"]>summary`) || wfBox.querySelector('.x')).focus({ preventScroll: true });
 }
 function wfShut() { // close 이벤트는 늦게 올 수 있어 기다리지 않고 바로 정리한다
   const g = wfOpen, from = wfFrom; if (!g) return; wfOpen = null; wfFrom = false;
   if (wfBox.open) wfBox.close();
   document.body.append(document.getElementById('toast'));
-  if (location.hash === wfUrl(g)) { if (from) { wfGone = location.hash; history.back(); } else { history.replaceState(null, '', '#/' + g.tab); render(); } }
+  if (location.hash === wfUrl(g)) { if (from) { wfGone = location.hash; history.back(); } else { history.replaceState(null, '', g.ranks ? synBase : '#/' + g.tab); render(); } }
   // 거르기 때문에 타일이 사라졌으면 고른 거르기 단추로
-  ([...document.querySelectorAll('[data-wfgo]')].find(a => a.getAttribute('href') === wfUrl(g)) || document.querySelector('[data-act="wff"][aria-pressed="true"]'))?.focus({ preventScroll: true });
+  const find = x => [...x.querySelectorAll('[data-wfgo], a[href^="#/s/"]')].find(a => a.getAttribute('href') === wfUrl(g));
+  (wfSpot && find(wfSpot) || find(document) || document.querySelector('[data-act="wff"][aria-pressed="true"]'))?.focus({ preventScroll: true });
 }
 wfBox.addEventListener('click', e => { if (e.target === wfBox) wfShut(); }); // 바깥을 누르면 닫기
 wfBox.addEventListener('cancel', e => { e.preventDefault(); wfShut(); }); // Esc
 wfBox.addEventListener('close', () => { if (!wfBox.open) wfShut(); });
 const wfFind = en => wfList(wfTab())?.flat().find(f => f.en === en);
 document.addEventListener('click', e => {
-  if (e.target.closest('[data-wfgo]')) { wfFrom = true; wfKind = 0; wfGone = ''; }
+  const to = e.target.closest('[data-wfgo], a[href^="#/s/"]');
+  if (to && !e.ctrlKey && !e.metaKey && !e.shiftKey) { wfFrom = true; wfGone = ''; wfSpot = to.closest('#app, .side'); if (to.dataset.wfgo !== undefined) wfKind = 0; }
   const go = e.target.closest('[data-wfin]'); // 팝업 안에서 다른 무기로. 닫으면 바로 목록으로 돌아가게 기록을 쌓지 않는다
   if (go && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); wfKind = +go.dataset.wfin; history.replaceState(null, '', go.getAttribute('href')); render(); wfBox.scrollTop = 0; return wfBox.querySelector('.x').focus({ preventScroll: true }); }
   const b = e.target.closest('[data-act^=wf]'); if (!b) return; const f = wfFind(b.dataset.id);
@@ -162,4 +169,4 @@ document.addEventListener('change', e => {
   if (d.wfed) change(() => wfSet(wfFind(d.wfed), r => { if (t.checked) r.fed = true; else delete r.fed; }));
   else if (d.wfp) change(() => wfSet(wfFind(d.wfp), r => { const k = d.i[0], m = 1 << d.i.slice(1); if (t.checked) { r[k] |= m; if (k === 'k') r.b |= m; } else { r[k] &= ~m; if (k === 'b') r.k &= ~m; } })); // 만들었으면 설계도도 구한 것
 });
-document.addEventListener('input', e => { if (e.target.id === 'wq') { wfSel[wfTab()].q = e.target.value; document.getElementById('wl').innerHTML = wfRows(); } });
+document.addEventListener('input', e => { if (e.target.id === 'wq') { wfSel[wfTab()].q = e.target.value; document.getElementById('wl').innerHTML = wfTab() === 'shop' ? shopRows() : wfRows(); } });

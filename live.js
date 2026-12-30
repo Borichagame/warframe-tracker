@@ -5,7 +5,7 @@
    - 필요한 항목만 형식을 확인해 꺼내고, 화면에는 반드시 esc()를 거친 글자로만 넣는다. */
 const LIVE_URL = 'https://api.warframestat.us/pc/?language=ko', LIVE_EVERY = 120e3;
 let live = null, liveErr = false, liveBusy = false, liveTry = 0, fisMode = 'normal', NAMES = null, ICONS = null, BOUNTY = null, namesReady = null, periods = null;
-const liveNeeded = () => /^#\/(live|todo)(\/|$)/.test(location.hash) || onJobs();
+const liveNeeded = () => /^#\/(live|todo)(\/|$)/.test(pageHash()) || onJobs();
 const JOBSYN = { Ostrons: 'ostron', 'Solaris United': 'solaris', Entrati: 'entrati' };
 const FACTIONS = { 'Steel Meridian': 'steel', 'Arbiters of Hexis': 'hexis', 'Cephalon Suda': 'suda', 'Perrin Sequence': 'perrin', 'Red Veil': 'veil', 'New Loka': 'loka' };
 
@@ -58,7 +58,7 @@ async function refreshLive(byHand) {
   if (byHand) toast(liveErr ? '정보를 받지 못했습니다. 잠시 뒤 다시 해 보세요.' : '새로 받았습니다.');
 }
 function softRender() { // 글을 적는 중이면 지워지지 않게 다음으로 미룬다
-  if (location.hash.startsWith('#/s/')) return jobsRefresh();
+  if (synAt()) return jobsRefresh();
   const a = document.activeElement;
   if (!liveNeeded() || (a?.closest('[data-taskadd]') && a.value)) return;
   if (pressing) { renderLater = true; return; }
@@ -117,7 +117,7 @@ function taskSteps(id) {
    오스트론, 솔라리스 연합, 엔트라티, 네크랄로이드는 지금 나온 의뢰를, 나머지는 바뀌지 않는 단계별 보상표를 보여 준다 */
 const FIXED = { cavia: 'EntratiLabJobMissionReward/Tier?TableRewards', holdfasts: 'ZarimanJobMissionRewards/Tier?Table#Rewards', hex: '1999MissionRewards/Tier?BountyRewards' };
 const TOKEN = 100, openJob = new Set(); // 어머니 토큰 1개 = 평판 100
-const jobSyn = () => SYN[location.hash.slice(4)], onJobs = () => location.hash.startsWith('#/s/') && ['ostron', 'solaris', 'entrati', 'necraloid'].includes(location.hash.slice(4));
+const jobSyn = () => synAt(), onJobs = () => ['ostron', 'solaris', 'entrati', 'necraloid'].includes(synAt()?.id);
 const jobName = b => b.vault ? `격리 금고 ${/^Chamber[A-Z]$/.test(b.room) ? b.room.slice(-1) + ' 챔버' : ''}`.trim() : BOUNTY && Object.hasOwn(BOUNTY.jobs, b.en.toLowerCase()) ? BOUNTY.jobs[b.en.toLowerCase()] : b.en;
 function jobGoods(k) {
   const l = BOUNTY && Object.hasOwn(BOUNTY.tables, k) ? BOUNTY.tables[k] : [];
@@ -180,7 +180,7 @@ function cycleNow(c, w, now) { // 새 정보를 받기 전에 상태가 바뀌�
 }
 const TIER = { Lith: '리스', Meso: '메소', Neo: '네오', Axi: '액시', Requiem: '레퀴엠', Omnia: '옴니아' };
 function livePage() {
-  const now = Date.now(), old = live ? Math.floor((now - live.at) / 60e3) : 0, at = location.hash.split('/')[2], tab = ['trade', 'fissure', 'wave'].includes(at) ? at : 'now';
+  const now = Date.now(), old = live ? Math.floor((now - live.at) / 60e3) : 0, at = pageHash().split('/')[2], tab = ['trade', 'fissure', 'wave'].includes(at) ? at : 'now';
   const head = `<div class="head"><h1>상인·얼럿</h1><span class="row"><span class="dim small">${live ? `${new Date(live.at).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })} 기준` : ''}</span><button class="link" data-act="livenow">새로고침</button>${viewBtns('live')}</span></div>`;
   const foot = '<p class="foot">정보: <a href="https://docs.warframestat.us" target="_blank" rel="noopener">warframestat.us (새 창)</a>, 커뮤니티가 운영합니다. PC 기준이고, 이 화면을 보는 동안 2분마다 새로 받습니다.</p>';
   if (!live) return head + (liveErr ? '<p>정보를 받지 못했습니다. 인터넷 연결을 확인하고 새로고침을 눌러 보세요.</p>' : '<p>받는 중입니다.</p>') + foot;
