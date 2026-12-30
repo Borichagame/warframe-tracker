@@ -126,7 +126,7 @@ const fold = (id, cls, title, sub, body, attr = '') => `<details class="fold ${c
 const matCell = (k, body) => `<div class="item mt"><span class="pic"><img src="${esc(matImg(k))}" alt="" loading="lazy" width="56" height="56"></span><div>${body}</div></div>`;
 
 /* ---------- 줄/타일 보기 (보상과 재료를 따로 기억) ---------- */
-const VIEWKEY = 'wf-syndicate-view-v1', tile = { offer: false, mat: false };
+const VIEWKEY = 'wf-syndicate-view-v1', tile = { offer: false, mat: false, left: false }; // left: 획득 평판 대신 남은 일일 평판으로 입력
 try { const v = JSON.parse(localStorage.getItem(VIEWKEY)); for (const k in tile) tile[k] = v?.[k] === true; } catch { /* 기본값은 줄 */ }
 function setView(k, on) { tile[k] = on; try { localStorage.setItem(VIEWKEY, JSON.stringify(tile)); } catch { /* 보기 설정은 잃어도 된다 */ } render(); }
 const viewBtns = k => `<span class="join" role="group" aria-label="보기 방식">${[['줄', false], ['타일', true]].map(([t, on]) => `<button data-act="view${+on}" data-id="${k}" aria-pressed="${tile[k] === on}" class="${tile[k] === on ? 'main' : ''}">${t}</button>`).join('')}</span>`;
@@ -141,7 +141,8 @@ const CROP = { ostron: [50, 13.5, .4], quills: [55, 24, .7], solaris: [52, 15, .
 const face = (s, big) => { const c = CROP[s.id];
   return `<div class="face"><span aria-hidden="true">${esc(s.npcEn[0])}</span><img src="${esc(big ? imgUrl(window.WF_NPC[s.id]) : s.img)}" data-small="${esc(s.img)}" alt="${big ? esc(s.npc) + ' 얼굴' : ''}" ${big ? '' : 'loading="lazy"'} ${c ? `class="crop" style="width:${100 / c[2]}%;transform:translate(-${c[0]}%,-${c[1]}%)"` : s.id === 'perrin' ? 'style="object-position:50% 48%"' : ''}></div>`; };
 const bar = (v, m, c) => `<div class="bar ${c}"><i style="width:${m > 0 ? Math.max(0, Math.min(100, v / m * 100)) : 0}%"></i></div>`;
-const addForm = s => `<form class="add" data-add="${s.id}"><div class="join"><input type="number" name="n" min="1" step="1" placeholder="획득 평판" aria-label="${esc(nm(s))} 획득 평판" inputmode="numeric"><button>추가</button></div><button type="button" class="link" data-act="fill" data-id="${s.id}">한도 채움</button></form>`;
+const addLabel = () => tile.left ? '남은 일일 평판' : '획득 평판';
+const addForm = s => `<form class="add" data-add="${s.id}"><div class="join"><input type="number" name="n" min="${tile.left ? 0 : 1}" step="1" placeholder="${tile.left ? '남은 평판' : '획득 평판'}" aria-label="${esc(nm(s))} ${addLabel()}" inputmode="numeric"><button>${tile.left ? '반영' : '추가'}</button></div><div class="row"><button type="button" class="link" data-act="addmode" data-i="${s.id}">${tile.left ? '획득 평판으로 입력' : '남은 평판으로 입력'}</button><button type="button" class="link" data-act="fill" data-id="${s.id}">한도 채움</button></div></form>`;
 const weekly = s => { const x = state.syn[s.id];
   if (s.mode === 'weekly') return `<label class="chk"><input type="checkbox" data-week="${s.id}" ${x.week === weekKey() ? 'checked' : ''}> 이번 주 나르메르 파괴 완료 (+1등급)</label>`;
   const r = s.need[x.rank + 1];
@@ -363,8 +364,15 @@ addEventListener('pointercancel', release, true);
 const shroom = (s, d) => change(() => { const x = state.syn[s.id]; x.shroom = int(x.shroom + d, 0, 16); x.rank = s.need.filter(n => n <= x.shroom).length - 1; });
 document.addEventListener('submit', e => {
   const f = e.target.closest('[data-add]'); if (!f) return; e.preventDefault();
+  const s = SYN[f.dataset.add];
+  if (tile.left) { // 게임에 남은 양을 넣으면, 기록상 남은 양과의 차이가 이번에 얻은 평판
+    if (f.n.value === '') { toast('게임에 표시된 남은 일일 평판을 넣으세요.'); return f.n.focus(); }
+    const now = left(s), got = now - int(f.n.value, 0, 1e6);
+    if (got > 0) return change(() => gain(s, got));
+    toast(got ? `기록에는 ${fmt(now)} 남아 있어 그보다 클 수 없습니다. 마스터리 랭크와 오늘 획득량을 확인하세요.` : '기록과 같아서 바뀐 것이 없습니다.'); return f.n.focus();
+  }
   const n = int(f.n.value, 0, 1e6); if (!n) { toast('획득한 평판을 1 이상의 숫자로 넣으세요.'); return f.n.focus(); }
-  change(() => gain(SYN[f.dataset.add], n));
+  change(() => gain(s, n));
 });
 document.addEventListener('click', e => {
   const w = e.target.closest('[data-wish]');
@@ -385,6 +393,7 @@ document.addEventListener('click', e => {
     case 'shroom-': return shroom(s, -1);
     case 'mat0': return setMat({ all: false });
     case 'mat1': return setMat({ all: true });
+    case 'addmode': return setView('left', !tile.left);
     case 'undo': return undoLast();
     case 'mropen': return openMr();
     case 'mrclose': return mrPick.close();

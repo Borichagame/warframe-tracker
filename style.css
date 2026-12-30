@@ -128,6 +128,7 @@ summary .sub b{color:var(--text)}
 .bar.st i{background:var(--sfg)}
 .add{display:grid;justify-items:start;gap:2px}
 .add .join{width:100%}
+.add .row{gap:0 14px}
 .add input[type=number]{flex:1;min-width:0;width:100%}
 .need{display:grid;gap:5px;font-size:13px}
 .need>p:first-child{font-weight:600}
