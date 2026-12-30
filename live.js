@@ -41,7 +41,7 @@ function cleanLive(j) {
 }
 function loadNames() { // 이름표와 그림표는 이 화면들에서만 필요해서 그때 불러온다. 기록된 해시와 다르면 브라우저가 실행하지 않는다
   return namesReady ??= new Promise(done => {
-    let n = 0; const all = document.querySelectorAll('meta[name=table]'), end = () => { if (++n < all.length) return; NAMES = window.WF_NAMES || null; ICONS = window.WF_ICONS || null; BOUNTY = window.WF_BOUNTY || null; if (!NAMES || !ICONS || !BOUNTY) namesReady = null; done(); };
+    let n = 0; const all = document.querySelectorAll('meta[name=table]'), end = () => { if (++n < all.length) return; NAMES = window.WF_NAMES || null; ICONS = window.WF_ICONS || null; BOUNTY = window.WF_BOUNTY || null; if (!NAMES || !ICONS || !BOUNTY || !window.WF_FRAMES) namesReady = null; done(); };
     if (!all.length) return done();
     for (const m of all) { const s = document.createElement('script'); s.src = m.content; s.integrity = m.dataset.integrity; s.onload = s.onerror = end; document.head.append(s); }
   });

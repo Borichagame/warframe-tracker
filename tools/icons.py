@@ -37,6 +37,17 @@ rew = {r['type'].replace('/StoreItems/', '/') for k, v in R('ExportRewards').ite
 for f in ('Resources', 'Upgrades', 'Weapons', 'Gear', 'Customs', 'Flavour'):
     for k, v in R('Export' + f).items():
         if k in rew and k not in item and find(v.get('icon')): item[k] = find(v['icon'])
+# 워프레임 제작 재료
+rec = R('ExportRecipes'); made = {}
+for v in rec.values(): made.setdefault(v['resultType'], v)
+todo, seen = [k for k, v in R('ExportWarframes').items() if v.get('productCategory') == 'Suits'], set()
+while todo:
+    for i in made.get(todo.pop(), {}).get('ingredients', []):
+        t = i['ItemType']
+        if t not in seen: seen.add(t); todo += [t] if re.search('/WarframeRecipes/|BardQuestSequencer', t) else []
+for f in ('Resources', 'Gear'):
+    for k, v in R('Export' + f).items():
+        if k in seen and k not in item and find(v.get('icon')): item[k] = find(v['icon'])
 for k, v in R('ExportNightwave')['challenges'].items():
     ic = find(v.get('icon'))
     if ic: act[k.split('/')[-1].lower()] = ic
@@ -58,6 +69,7 @@ for n, ic in OWN.items():
     else: print('이미지 없음:', n, [k for k in I if 'redit' in k and 'contentHash' in I[k]][:12] if n == 'credits' else ic)
 for v in R('ExportRelics').values():
     if v.get('era') and find(v.get('icon')): own.setdefault(v['era'], find(v['icon']))
+BIG = {item[k] for k, v in R('ExportWarframes').items() if v.get('productCategory') == 'Suits' and k in item} # 워프레임 화면에서 크게 보여 준다
 def get(ic):
     want = I[ic]['contentHash']; cache = os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])) if os.path.isabs(sys.argv[1]) else '.', 'icons', want + ic[-4:])
     b = open(cache, 'rb').read() if os.path.exists(cache) else None
@@ -69,7 +81,7 @@ def get(ic):
             time.sleep(1 + n)
     if '00_' + base64.b64encode(hashlib.md5(b).digest()).decode().rstrip('=').replace('/', '-') != want: raise SystemExit('해시 다름: ' + ic)
     if not os.path.exists(cache): os.makedirs(os.path.dirname(cache), exist_ok=True); open(cache, 'wb').write(b)
-    im = Image.open(io.BytesIO(b)).convert('RGBA'); im.thumbnail((112, 112), Image.LANCZOS)
+    im = Image.open(io.BytesIO(b)).convert('RGBA'); im.thumbnail((320, 320) if ic in BIG else (112, 112), Image.LANCZOS)
     o = io.BytesIO(); im.save(o, 'WEBP', quality=78, method=6); return ic, o.getvalue()
 need = sorted({*item.values(), *act.values(), *own.values()}); print('이미지', len(need), flush=True)
 with ThreadPoolExecutor(16) as x: got = list(x.map(get, need))
