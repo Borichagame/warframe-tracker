@@ -24,14 +24,15 @@
 <main id="app" tabindex="-1"></main>
 <aside class="side" aria-label="내 상태">
   <div class="status">
-    <img id="mricon" alt="" width="104" height="104">
-    <label><span>마스터리 랭크 <b id="mrname"></b></span><input id="mr" type="number" min="0" max="40" inputmode="numeric"></label>
+    <button class="mrbtn" data-act="mropen" aria-label="마스터리 랭크를 심볼로 고르기"><img id="mricon" alt="" width="104" height="104"></button>
+    <div class="mrrow"><div><label for="mr">마스터리 랭크 <b id="mrname"></b></label><button class="link" data-act="mropen">심볼 보고 고르기</button></div><input id="mr" type="number" min="0" max="40" inputmode="numeric"></div>
     <p><span>일일 평판 한도</span><b id="cap"></b></p>
     <p><span>초기화까지</span><b id="timer"></b></p>
   </div>
   <div id="ranks"></div>
 </aside>
 </div>
+<dialog id="mrpick" aria-labelledby="mrh"></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <noscript>이 사이트는 JavaScript가 필요합니다.</noscript>
 <script src="data.js"></script>

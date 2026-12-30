@@ -342,6 +342,16 @@ function tick() {
   document.getElementById('timer').textContent = `${p(s / 3600 | 0)}:${p((s % 3600) / 60 | 0)}:${p(s % 60)}`;
 }
 
+/* ---------- 마스터리 랭크 고르기 ---------- */
+const mrPick = document.getElementById('mrpick') || document.body.appendChild(Object.assign(document.createElement('dialog'), { id: 'mrpick' })); // 예전 index.html이 캐시에 남아 있어도 동작하게
+function openMr() { // 1~30은 같은 모양이 세 개씩(동, 은, 금) 이어지므로 3의 배수로 늘어놓는다
+  const it = (n, t) => `<li><button data-act="mrset" data-id="${n}" aria-pressed="${n === state.mr}" aria-label="마스터리 랭크 ${n > 30 ? '레전더리 ' + (n - 30) : n}"><img src="https://wiki.warframe.com/images/IconRank${n}.png" alt="" width="56" height="56"><span>${t}</span></button></li>`;
+  const list = (a, b, f) => Array.from({ length: b - a + 1 }, (_, i) => it(a + i, f(a + i))).join('');
+  mrPick.innerHTML = `<div class="row sp"><h2 id="mrh">마스터리 랭크</h2><button class="link" data-act="mrclose">닫기</button></div><p class="small">게임 화면 왼쪽 위의 프로필 사진에 마우스를 올리면 나옵니다. 거기 보이는 것과 같은 심볼을 누르세요.</p><ul class="mrs">${list(1, 30, n => n)}</ul><h3>레전더리</h3><ul class="mrs">${list(31, 40, n => n - 30)}</ul><button class="link" data-act="mrset" data-id="0">아직 랭크가 없어요 (0)</button>`;
+  mrPick.showModal(); const on = mrPick.querySelector('[aria-pressed=true]'); if (on) { on.focus({ preventScroll: true }); on.scrollIntoView({ block: 'center' }); }
+}
+mrPick.addEventListener('click', e => { if (e.target === mrPick) mrPick.close(); }); // 바깥을 누르면 닫기
+
 /* ---------- 이벤트 ---------- */
 // 입력칸을 고친 직후 버튼을 눌러도 클릭이 사라지지 않도록, 누르는 동안에는 다시 그리지 않는다
 const release = () => setTimeout(() => { pressing = false; if (renderLater) { renderLater = false; render(); } }, 0);
@@ -373,6 +383,9 @@ document.addEventListener('click', e => {
     case 'shroom-': return shroom(s, -1);
     case 'mat0': return setMat({ all: false });
     case 'mat1': return setMat({ all: true });
+    case 'mropen': return openMr();
+    case 'mrclose': return mrPick.close();
+    case 'mrset': mrPick.close(); return change(() => { state.mr = +b.dataset.id; }, `마스터리 랭크 ${b.dataset.id > 30 ? '레전더리 ' + (b.dataset.id - 30) : b.dataset.id}: 하루 한도 ${fmt(16000 + b.dataset.id * 500)}`);
     case 'view0': case 'view1': return setView(b.dataset.id, b.dataset.act === 'view1');
     case 'pickall': return setMat({ pick: [] });
     case 'pick': { const on = mv.pick.includes(s.id); if (!on) setFold('p-' + s.id, true); return setMat({ pick: on ? mv.pick.filter(id => id !== s.id) : [...mv.pick, s.id] }); }
