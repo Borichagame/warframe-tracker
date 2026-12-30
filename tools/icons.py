@@ -24,13 +24,15 @@ def key(s):  # live.js의 nameKey와 같아야 한다
     while x: x, d = divmod(x, 36); r = '0123456789abcdefghijklmnopqrstuvwxyz'[d] + r
     return r or '0'
 item, act, own = {}, {}, {}
+GJ = json.loads(re.search(r'window\.WF_GEAR=(.*);\s*$', open('gear.js', encoding='utf8').read()).group(1)) # 무기와 동반자 화면
+GMAT, GEAR = {m[2] for m in GJ['m']}, {o['i'] for g in GJ['w'] + GJ['c'] for o in g}
 SPECIAL = re.compile(r"VoidTrader|Baro|Prisma|Prime|Ki'?teer", re.I)
 PICK = {'Weapons': None, 'Warframes': None, 'Sentinels': None, 'Arcanes': None, 'Relics': re.compile('Bronze$'), 'Bundles': re.compile('MegaPrimeVault'),
         'Resources': re.compile(r'MiscItems|/Research/|Recipes/|TauPerita|HighMoon|' + SPECIAL.pattern, re.I), 'Customs': SPECIAL, 'Flavour': SPECIAL, 'Gear': SPECIAL, 'Upgrades': re.compile('/Expert/')}
 for f, rx in PICK.items():
     for k, v in R('Export' + f).items():
         ic = find(v.get('icon'))
-        if ic and (not rx or rx.search(k) or (f != 'Relics' and (rx.search(ic) or rx.search(E.get(v.get('name'), ''))))): item[k] = ic
+        if ic and (not rx or key(k) in GMAT or key(k) in GEAR or rx.search(k) or (f != 'Relics' and (rx.search(ic) or rx.search(E.get(v.get('name'), ''))))): item[k] = ic
 for k, v in R('ExportRecipes').items():
     if k not in item and v.get('resultType') in item: item[k] = item[v['resultType']]
 # 의뢰 보상
@@ -73,6 +75,7 @@ for n, ic in OWN.items():
 for v in R('ExportRelics').values():
     if v.get('era') and find(v.get('icon')): own.setdefault(v['era'], find(v['icon']))
 BIG = {item[k] for k, v in R('ExportWarframes').items() if v.get('productCategory') == 'Suits' and k in item} | {NEW['icons'][k][0] for k in NEW['warframes']} # 워프레임 화면에서 크게 보여 준다
+GEAR = {ic for k, ic in item.items() if key(k) in GEAR} # 타일 크기에 맞춘다
 def get(ic):
     want = I[ic]['contentHash']; cache = os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])) if os.path.isabs(sys.argv[1]) else '.', 'icons', want + ic[-4:])
     b = open(cache, 'rb').read() if os.path.exists(cache) else None
@@ -84,7 +87,7 @@ def get(ic):
             time.sleep(1 + n)
     if '00_' + base64.b64encode(hashlib.md5(b).digest()).decode().rstrip('=').replace('/', '-') != want: raise SystemExit('해시 다름: ' + ic)
     if not os.path.exists(cache): os.makedirs(os.path.dirname(cache), exist_ok=True); open(cache, 'wb').write(b)
-    im = Image.open(io.BytesIO(b)).convert('RGBA'); im.thumbnail((320, 320) if ic in BIG else (112, 112), Image.LANCZOS)
+    im = Image.open(io.BytesIO(b)).convert('RGBA'); im.thumbnail((320, 320) if ic in BIG else (256, 256) if ic in GEAR else (112, 112), Image.LANCZOS)
     o = io.BytesIO(); im.save(o, 'WEBP', quality=78, method=6); return ic, o.getvalue()
 need = sorted({*item.values(), *act.values(), *own.values()}); print('이미지', len(need), flush=True)
 with ThreadPoolExecutor(16) as x: got = list(x.map(get, need))

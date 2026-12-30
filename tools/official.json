@@ -5,6 +5,8 @@
   "https://content.warframe.com/PublicExport/Manifest/ExportResources_ko.json!00_TwDI-BNjt94nkRMEWP5e+w": "sha256-f290200d7119edcaad73dbcc47977d8e18ab7bad777abcf6cd9da624dcfa1d6f",
   "https://content.warframe.com/PublicExport/Manifest/ExportWarframes_en.json!00_-o+iVPTB1PNWoj1nuo00qw": "sha256-839464ac2e42883711431e950403ffda7f8136ae297c9cb644bf39284f6b6107",
   "https://content.warframe.com/PublicExport/Manifest/ExportWarframes_ko.json!00_OAXfvh+3vhEY-7o5YwRFnw": "sha256-e7e6afabdefcf857b10842bd6c5b7f73cab93ccf472d57626018eab331f5d02e",
+  "https://content.warframe.com/PublicExport/Manifest/ExportWeapons_en.json!00_CoKzz7lQN9Nam0+DQ4MuLQ": "sha256-627251fdfeada5b20dcbbbbf70d17e2cef42a8ed6e523f65e3c9a3ad22e131a3",
+  "https://content.warframe.com/PublicExport/Manifest/ExportWeapons_ko.json!00_Ad546fB9vd55RPU8KdNHrg": "sha256-1b4808e5ca35c2a0b73e87a315a59a888a02747a564ae12b41bc3d78de13ddfa",
   "https://content.warframe.com/PublicExport/Manifest/ExportKeys_ko.json!00_HrxCIkXT0BM0kR2GOYwSYg": "sha256-7595f11727b850193ed4fd2865625055353e234acd67de82090130727b0f0d06",
   "https://content.warframe.com/PublicExport/Manifest/ExportManifest.json!00_ehMKQnsEgivLa9zKMNr0HQ": "sha256-f5094baef2765ee4a9c629d8fee53b75f199c4d7398281d0fd912e4ff57e421a"
  },
@@ -28,6 +30,88 @@
     "블러드 갬빗",
     "코어크래커"
    ]
+  }
+ },
+ "weapons": {
+  "/Lotus/Weapons/Tenno/Melee/Swords/PrimeVitrica/PrimeVitrica": {
+   "en": "Vitrica Prime",
+   "ko": "비트리카 프라임",
+   "cat": "Melee",
+   "mr": 17
+  },
+  "/Lotus/Weapons/Tenno/LongGuns/PrimeRauta/PrimeRauta": {
+   "en": "Rauta Prime",
+   "ko": "라우타 프라임",
+   "cat": "LongGuns",
+   "mr": 14
+  },
+  "/Lotus/Weapons/Sentients/SentEntTonfa/SentEntTonfaWeapon": {
+   "en": "Dabormu",
+   "ko": "다보르무",
+   "cat": "Melee",
+   "mr": 14
+  },
+  "/Lotus/Weapons/Sentients/SentEntBryskoFists/SentEntBryskoFistWeaponPlayer": {
+   "en": "Rain & Shine",
+   "ko": "레인 & 샤인",
+   "cat": "Melee",
+   "mr": 14
+  },
+  "/Lotus/Weapons/Sentients/SentBryskoShotgun/SentBryskoShotgunPlayer": {
+   "en": "Vondar",
+   "ko": "본다르",
+   "cat": "LongGuns",
+   "mr": 14
+  }
+ },
+ "parts": {
+  "/Lotus/Types/Recipes/Weapons/WeaponParts/VitricaPrimeBlade": {
+   "en": "Vitrica Prime Blade",
+   "ko": "비트리카 프라임 블레이드"
+  },
+  "/Lotus/Types/Recipes/Weapons/WeaponParts/VitricaPrimeHandle": {
+   "en": "Vitrica Prime Handle",
+   "ko": "비트리카 프라임 핸들"
+  },
+  "/Lotus/Types/Recipes/Weapons/WeaponParts/RautaPrimeReceiver": {
+   "en": "Rauta Prime Receiver",
+   "ko": "라우타 프라임 리시버"
+  },
+  "/Lotus/Types/Recipes/Weapons/WeaponParts/RautaPrimeBarrel": {
+   "en": "Rauta Prime Barrel",
+   "ko": "라우타 프라임 배럴"
+  },
+  "/Lotus/Types/Recipes/Weapons/WeaponParts/RautaPrimeStock": {
+   "en": "Rauta Prime Stock",
+   "ko": "라우타 프라임 스톡"
+  },
+  "/Lotus/Types/Recipes/Weapons/WeaponParts/SentEntTonfaHandle": {
+   "en": "Dabormu Handle",
+   "ko": "다보르무 핸들"
+  },
+  "/Lotus/Types/Recipes/Weapons/WeaponParts/SentEntTonfaBlade": {
+   "en": "Dabormu Blade",
+   "ko": "다보르무 블레이드"
+  },
+  "/Lotus/Types/Recipes/Weapons/WeaponParts/SentEntBryskoFistRightGauntlet": {
+   "en": "Rain & Shine Right Gauntlet",
+   "ko": "레인 & 샤인 라이트 건틀렛"
+  },
+  "/Lotus/Types/Recipes/Weapons/WeaponParts/SentEntBryskoFistLeftGauntlet": {
+   "en": "Rain & Shine Left Gauntlet",
+   "ko": "레인 & 샤인 레프트 건틀렛"
+  },
+  "/Lotus/Types/Recipes/Weapons/WeaponParts/SentBryskoShotgunBarrel": {
+   "en": "Vondar Barrel",
+   "ko": "본다르 배럴"
+  },
+  "/Lotus/Types/Recipes/Weapons/WeaponParts/SentBryskoShotgunReceiver": {
+   "en": "Vondar Receiver",
+   "ko": "본다르 리시버"
+  },
+  "/Lotus/Types/Recipes/Weapons/WeaponParts/SentBryskoShotgunStock": {
+   "en": "Vondar Stock",
+   "ko": "본다르 스톡"
   }
  },
  "recipes": {
@@ -214,6 +298,258 @@
      "ItemCount": 80
     }
    ]
+  },
+  "/Lotus/Types/Recipes/Weapons/VitricaPrimeBlueprint": {
+   "resultType": "/Lotus/Weapons/Tenno/Melee/Swords/PrimeVitrica/PrimeVitrica",
+   "buildPrice": 15000,
+   "buildTime": 43200,
+   "ingredients": [
+    {
+     "ItemType": "/Lotus/Types/Recipes/Weapons/WeaponParts/VitricaPrimeBlade",
+     "ItemCount": 1
+    },
+    {
+     "ItemType": "/Lotus/Types/Recipes/Weapons/WeaponParts/VitricaPrimeHandle",
+     "ItemCount": 1
+    },
+    {
+     "ItemType": "/Lotus/Types/Items/MiscItems/OrokinCell",
+     "ItemCount": 15
+    }
+   ]
+  },
+  "/Lotus/Types/Recipes/Weapons/RautaPrimeBlueprint": {
+   "resultType": "/Lotus/Weapons/Tenno/LongGuns/PrimeRauta/PrimeRauta",
+   "buildPrice": 15000,
+   "buildTime": 43200,
+   "ingredients": [
+    {
+     "ItemType": "/Lotus/Types/Recipes/Weapons/WeaponParts/RautaPrimeReceiver",
+     "ItemCount": 1
+    },
+    {
+     "ItemType": "/Lotus/Types/Recipes/Weapons/WeaponParts/RautaPrimeBarrel",
+     "ItemCount": 1
+    },
+    {
+     "ItemType": "/Lotus/Types/Recipes/Weapons/WeaponParts/RautaPrimeStock",
+     "ItemCount": 1
+    },
+    {
+     "ItemType": "/Lotus/Types/Items/MiscItems/OrokinCell",
+     "ItemCount": 10
+    }
+   ]
+  },
+  "/Lotus/Types/Recipes/Weapons/SentEntTonfaBlueprint": {
+   "resultType": "/Lotus/Weapons/Sentients/SentEntTonfa/SentEntTonfaWeapon",
+   "buildPrice": 25000,
+   "buildTime": 43200,
+   "ingredients": [
+    {
+     "ItemType": "/Lotus/Types/Recipes/Weapons/WeaponParts/SentEntTonfaHandle",
+     "ItemCount": 2
+    },
+    {
+     "ItemType": "/Lotus/Types/Recipes/Weapons/WeaponParts/SentEntTonfaBlade",
+     "ItemCount": 2
+    }
+   ]
+  },
+  "/Lotus/Types/Recipes/Weapons/WeaponParts/SentEntTonfaHandleBlueprint": {
+   "resultType": "/Lotus/Types/Recipes/Weapons/WeaponParts/SentEntTonfaHandle",
+   "buildPrice": 15000,
+   "buildTime": 43200,
+   "ingredients": [
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceSentientVitalizer",
+     "ItemCount": 350
+    },
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceHydraulysticFluid",
+     "ItemCount": 90
+    },
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceUniversalAmniotika",
+     "ItemCount": 60
+    },
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceHiveDrownedCore",
+     "ItemCount": 350
+    }
+   ]
+  },
+  "/Lotus/Types/Recipes/Weapons/WeaponParts/SentEntTonfaBladeBlueprint": {
+   "resultType": "/Lotus/Types/Recipes/Weapons/WeaponParts/SentEntTonfaBlade",
+   "buildPrice": 15000,
+   "buildTime": 43200,
+   "ingredients": [
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceSentientVitalizer",
+     "ItemCount": 185
+    },
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceLastbloomSignet",
+     "ItemCount": 35
+    },
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceChimericDistillate",
+     "ItemCount": 10
+    },
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauPerita/Resources/TauPeritaResourceUncommon",
+     "ItemCount": 50
+    }
+   ]
+  },
+  "/Lotus/Types/Recipes/Weapons/SentEntBryskoFistBlueprint": {
+   "resultType": "/Lotus/Weapons/Sentients/SentEntBryskoFists/SentEntBryskoFistWeaponPlayer",
+   "buildPrice": 25000,
+   "buildTime": 43200,
+   "ingredients": [
+    {
+     "ItemType": "/Lotus/Types/Recipes/Weapons/WeaponParts/SentEntBryskoFistRightGauntlet",
+     "ItemCount": 1
+    },
+    {
+     "ItemType": "/Lotus/Types/Recipes/Weapons/WeaponParts/SentEntBryskoFistLeftGauntlet",
+     "ItemCount": 1
+    }
+   ]
+  },
+  "/Lotus/Types/Recipes/Weapons/WeaponParts/SentEntBryskoFistRightGauntletBlueprint": {
+   "resultType": "/Lotus/Types/Recipes/Weapons/WeaponParts/SentEntBryskoFistRightGauntlet",
+   "buildPrice": 15000,
+   "buildTime": 43200,
+   "ingredients": [
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceSentientVitalizer",
+     "ItemCount": 150
+    },
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceHydraulysticFluid",
+     "ItemCount": 70
+    },
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceChimericDistillate",
+     "ItemCount": 5
+    },
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauPerita/Resources/TauPeritaResourceUncommon",
+     "ItemCount": 40
+    }
+   ]
+  },
+  "/Lotus/Types/Recipes/Weapons/WeaponParts/SentEntBryskoFistLeftGauntletBlueprint": {
+   "resultType": "/Lotus/Types/Recipes/Weapons/WeaponParts/SentEntBryskoFistLeftGauntlet",
+   "buildPrice": 15000,
+   "buildTime": 43200,
+   "ingredients": [
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceSentientVitalizer",
+     "ItemCount": 750
+    },
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceLastbloomSignet",
+     "ItemCount": 65
+    },
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceUniversalAmniotika",
+     "ItemCount": 30
+    },
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceHiveDrownedCore",
+     "ItemCount": 150
+    }
+   ]
+  },
+  "/Lotus/Types/Recipes/Weapons/SentBryskoShotgunBlueprint": {
+   "resultType": "/Lotus/Weapons/Sentients/SentBryskoShotgun/SentBryskoShotgunPlayer",
+   "buildPrice": 25000,
+   "buildTime": 86400,
+   "ingredients": [
+    {
+     "ItemType": "/Lotus/Types/Recipes/Weapons/WeaponParts/SentBryskoShotgunBarrel",
+     "ItemCount": 1
+    },
+    {
+     "ItemType": "/Lotus/Types/Recipes/Weapons/WeaponParts/SentBryskoShotgunReceiver",
+     "ItemCount": 1
+    },
+    {
+     "ItemType": "/Lotus/Types/Recipes/Weapons/WeaponParts/SentBryskoShotgunStock",
+     "ItemCount": 1
+    }
+   ]
+  },
+  "/Lotus/Types/Recipes/Weapons/WeaponParts/SentBryskoShotgunBarrelBlueprint": {
+   "resultType": "/Lotus/Types/Recipes/Weapons/WeaponParts/SentBryskoShotgunBarrel",
+   "buildPrice": 20000,
+   "buildTime": 43200,
+   "ingredients": [
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceSentientVitalizer",
+     "ItemCount": 540
+    },
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceLastbloomSignet",
+     "ItemCount": 70
+    },
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceHiveDrownedCore",
+     "ItemCount": 300
+    },
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauPerita/Resources/TauPeritaResourceUncommon",
+     "ItemCount": 40
+    }
+   ]
+  },
+  "/Lotus/Types/Recipes/Weapons/WeaponParts/SentBryskoShotgunReceiverBlueprint": {
+   "resultType": "/Lotus/Types/Recipes/Weapons/WeaponParts/SentBryskoShotgunReceiver",
+   "buildPrice": 20000,
+   "buildTime": 43200,
+   "ingredients": [
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceHydraulysticFluid",
+     "ItemCount": 120
+    },
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceLastbloomSignet",
+     "ItemCount": 70
+    },
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceChimericDistillate",
+     "ItemCount": 15
+    },
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceHiveDrownedCore",
+     "ItemCount": 150
+    }
+   ]
+  },
+  "/Lotus/Types/Recipes/Weapons/WeaponParts/SentBryskoShotgunStockBlueprint": {
+   "resultType": "/Lotus/Types/Recipes/Weapons/WeaponParts/SentBryskoShotgunStock",
+   "buildPrice": 20000,
+   "buildTime": 43200,
+   "ingredients": [
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceSentientVitalizer",
+     "ItemCount": 670
+    },
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceLastbloomSignet",
+     "ItemCount": 75
+    },
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceUniversalAmniotika",
+     "ItemCount": 70
+    },
+    {
+     "ItemType": "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceHiveDrownedCore",
+     "ItemCount": 250
+    }
+   ]
   }
  },
  "resources": {
@@ -289,6 +625,26 @@
   "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxResourceChimericDistillate": [
    "/Lotus/Interface/Icons/StoreIcons/Resources/TauFornax/TauFornaxResourceChimericDistillate.png",
    "00_gv+i2tcMGSDod96LC3zp5A"
+  ],
+  "/Lotus/Weapons/Tenno/Melee/Swords/PrimeVitrica/PrimeVitrica": [
+   "/Lotus/Interface/Icons/StoreIcons/Weapons/MeleeWeapons/Weapons/VitricaPrime.png",
+   "00_lkwW+pPLUfExhEBM0bihqw"
+  ],
+  "/Lotus/Weapons/Tenno/LongGuns/PrimeRauta/PrimeRauta": [
+   "/Lotus/Interface/Icons/StoreIcons/Weapons/PrimaryWeapons/Weapons/RautaPrime.png",
+   "00_irecrzmutXugYOLDS8YxwQ"
+  ],
+  "/Lotus/Weapons/Sentients/SentEntTonfa/SentEntTonfaWeapon": [
+   "/Lotus/Interface/Icons/StoreIcons/Weapons/MeleeWeapons/Weapons/SentEntTonfaWeapon.png",
+   "00_s4Bnn-3hp2cYfQqnHxUC3Q"
+  ],
+  "/Lotus/Weapons/Sentients/SentEntBryskoFists/SentEntBryskoFistWeaponPlayer": [
+   "/Lotus/Interface/Icons/StoreIcons/Weapons/MeleeWeapons/Weapons/SentEntBryskoFistWeapon.png",
+   "00_DoV4oK4WKo0qWY+-xUhU2Q"
+  ],
+  "/Lotus/Weapons/Sentients/SentBryskoShotgun/SentBryskoShotgunPlayer": [
+   "/Lotus/Interface/Icons/StoreIcons/Weapons/PrimaryWeapons/Weapons/SentBryskoShotgun.png",
+   "00_b51JCa2z6G0XGVYCRWDR8Q"
   ]
  },
  "brysko": {

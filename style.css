@@ -365,7 +365,7 @@ td input[type=number]{width:84px}
 @media(min-width:861px) and (max-width:1180px){.ranks .em{width:20px;height:20px}.ranks a,.ranks button{gap:6px;padding-inline:7px}}
 @media(min-width:861px) and (max-width:1020px){.ranks .em{display:none}}
 @media(max-width:860px){.layout{grid-template-columns:minmax(0,1fr)}.side{order:-1;position:static;max-height:none;overflow:visible;padding:20px 0 0}.status{margin-bottom:12px}}
-@media(max-width:860px){[data-page=todo] .side,[data-page=live] .side,[data-page=frames] .side{display:none}}
+@media(max-width:860px){[data-page=todo] .side,[data-page=live] .side,[data-page=frames] .side,[data-page=weapons] .side,[data-page=pets] .side{display:none}}
 @media(max-width:560px){
 .top{position:static}.top>div{height:auto;padding:10px 16px 0;flex-wrap:wrap;gap:0 24px}.top nav{height:auto;flex-wrap:wrap;gap:0 18px}.top nav a{min-height:40px}
 .group>summary .sub:empty{display:none}.group>summary{top:0;flex-wrap:wrap;padding:8px 0}html{scroll-padding-top:92px}.fold{scroll-margin-top:-92px}
@@ -433,3 +433,6 @@ html:has(#wfpop[open]){overflow:hidden;scrollbar-gutter:stable}
 @media(max-width:560px){#wfpop>div:first-child{padding:14px 16px 0}.wfh{gap:14px}.wfh .pic{width:120px;height:140px}.wfh h2{font-size:23px}.wfl .pic{height:150px}}
 @media(max-width:374px){.wfh{flex-wrap:wrap}.wfh>div{flex-basis:100%}}
 @media(max-width:560px){#wfpop .mats{grid-template-columns:repeat(2,minmax(0,1fr))}#wfpop .mats .qty input{width:64px}#wfpop .mats .pic{height:90px}}
+.wfl.gear .have li{gap:4px}.wfl.gear .step b{min-width:22px}.wfl.gear .step button{width:30px}.wfl.gear .pic{height:120px}.wfl.gear .have li{padding:1px 0}
+.wfh.gear .pic{height:170px}
+@media(max-width:560px){.wfl.gear .pic{height:110px}.wfh.gear .pic{height:120px}.wfh.gear h2+p{padding-right:46px}}
