@@ -1,9 +1,8 @@
 'use strict';
 const D = window.WF_DATA, MAT = window.WF_MAT, KEY = 'wf-syndicate-tracker-v1', FACTION = 'faction';
-const imgUrl = f => { const n = encodeURIComponent(f.replace('!', '')).replace(/'/g, '%27') + '.png';
-  return 'https://wiki.warframe.com/images/' + (f.endsWith('!') ? n : `thumb/${n}/96px-${n}`); };
-for (const s of D.syn) s.offers.forEach((o, i) => { o[5] = imgUrl(window.WF_IMG.f[window.WF_IMG.m[s.id][i]]); }); // o[5]: 보상 이미지 주소
-const matImg = k => imgUrl((window.WF_MATIMG || {})[k] || k.replace(/ /g, ''));
+const imgUrl = f => 'img/' + f + (f.includes('.') ? '' : '.png');
+for (const s of D.syn) s.offers.forEach((o, i) => { const n = window.WF_IMG.m[s.id][i]; o[5] = imgUrl(window.WF_IMG.f[n]); o[6] = window.WF_IMG.lt.includes(n); }); // o[5]: 이미지, o[6]: 검은 그림
+const matImg = k => imgUrl(window.WF_MATIMG[k]);
 const SYN = Object.fromEntries(D.syn.map(s => [s.id, s]));
 const app = document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -133,14 +132,14 @@ function setView(k, on) { tile[k] = on; try { localStorage.setItem(VIEWKEY, JSON
 const viewBtns = k => `<span class="join" role="group" aria-label="보기 방식">${[['줄', false], ['타일', true]].map(([t, on]) => `<button data-act="view${+on}" data-id="${k}" aria-pressed="${tile[k] === on}" class="${tile[k] === on ? 'main' : ''}">${t}</button>`).join('')}</span>`;
 
 /* ---------- 화면 조각 ---------- */
-const EMBLEM = { steel: 'SteelIcon(xPink)', hexis: 'ArbitarIcon(xGrey)', suda: 'CephalonIconLightGold', perrin: 'PerrinSequenceIconBlue', veil: 'RedVeilIcon(xRed)', loka: 'LokaIcon(xGreen)', ostron: 'OstronSigil(xLight)', quills: 'TheQuillsSigil', solaris: 'SolarisUnited1(xLight)', vox: 'VoxSolarisIcon(xDark)', ventkids: 'VentkidsIcon(xLight)', entrati: 'EntratiIcon(xLight)', necraloid: 'NecraloidIcon', cavia: 'CaviaSyndicateLogo1(xLight)', holdfasts: 'TheHoldfastsIcon(xDark)', hex: 'HexIcon(xLight)', glaive: 'CleavingGlaiveIcon(xDark)', fornax: 'FornaxAllianceIcon(xLight)', simaris: 'SimarisSigil(xYellow)(xLight)', conclave: 'ConclaveSigil(SxWhite)', kahl: 'GarrisonIcon', nightcap: 'NightcapIcon(xLight)' };
-const emblem = s => `<img class="em ${/Dark|^(TheQuills|Entrati|Necraloid)/.test(EMBLEM[s.id]) ? 'dk' : ''}" src="https://wiki.warframe.com/images/thumb/${EMBLEM[s.id]}.png/96px-${EMBLEM[s.id]}.png" alt="" width="28" height="28">`;
+const DARK = ['quills', 'vox', 'entrati', 'necraloid', 'holdfasts', 'glaive']; // 어두운 문양은 밝게 바꿔 보여 준다
+const emblem = s => `<img class="em ${DARK.includes(s.id) ? 'dk' : ''}" src="${imgUrl(window.WF_EMBLEM[s.id])}" alt="" width="28" height="28">`;
 const rankTitle = s => { const x = state.syn[s.id]; if (!s.ranks.length) return '등급 없음'; const r = s.ranks.find(r => r.r === x.rank); return `${x.rank}등급 ${r ? r.ko || r.en : ''}`; };
 const colors = s => `--sbg:${s.bg};--sfg:${s.fg}`;
 // 얼굴 확대 위치: [가로 중심 %, 세로 중심 %, 보여 줄 너비 비율]
 const CROP = { ostron: [50, 13.5, .4], quills: [55, 24, .7], solaris: [52, 15, .45], vox: [41, 13, .38], ventkids: [55, 13.5, .4], hex: [41, 22, .42], hexis: [48, 30, .2], fornax: [44, 60, .35], necraloid: [55, 43, .5], nightcap: [38.5, 47, .17], conclave: [47, 39, .65], cavia: [47, 41, .6], entrati: [62, 22.5, .38] };
 const face = (s, big) => { const c = CROP[s.id];
-  return `<div class="face"><span aria-hidden="true">${esc(s.npcEn[0])}</span><img src="${esc(big ? s.img.replace('/320px-', '/640px-') : s.img)}" data-small="${esc(s.img)}" alt="${esc(s.npc)}" ${big ? '' : 'loading="lazy"'} ${c ? `class="crop" style="width:${100 / c[2]}%;transform:translate(-${c[0]}%,-${c[1]}%)"` : s.id === 'perrin' ? 'style="object-position:50% 48%"' : ''}></div>`; };
+  return `<div class="face"><span aria-hidden="true">${esc(s.npcEn[0])}</span><img src="${esc(big ? imgUrl(window.WF_NPC[s.id]) : s.img)}" data-small="${esc(s.img)}" alt="${big ? esc(s.npc) + ' 얼굴' : ''}" ${big ? '' : 'loading="lazy"'} ${c ? `class="crop" style="width:${100 / c[2]}%;transform:translate(-${c[0]}%,-${c[1]}%)"` : s.id === 'perrin' ? 'style="object-position:50% 48%"' : ''}></div>`; };
 const bar = (v, m, c) => `<div class="bar ${c}"><i style="width:${m > 0 ? Math.max(0, Math.min(100, v / m * 100)) : 0}%"></i></div>`;
 const addForm = s => `<form class="add" data-add="${s.id}"><div class="join"><input type="number" name="n" min="1" step="1" placeholder="획득 평판" aria-label="${esc(nm(s))} 획득 평판" inputmode="numeric"><button>추가</button></div><button type="button" class="link" data-act="fill" data-id="${s.id}">한도 채움</button></form>`;
 const weekly = s => { const x = state.syn[s.id];
@@ -189,19 +188,19 @@ function regionState(l) { // l: 이 지역에서 진행 중인 곳
 }
 /** 오른쪽 패널: 마스터리 심볼과 모든 신디케이트의 현재 등급 */
 function side() {
-  const mr = document.getElementById('mr'), ic = document.getElementById('mricon'), src = `https://wiki.warframe.com/images/IconRank${state.mr}.png`;
+  const mr = document.getElementById('mr'), ic = document.getElementById('mricon'), src = imgUrl(window.WF_RANK[state.mr]);
   if (document.activeElement !== mr) mr.value = state.mr;
-  if (ic.src !== src) { ic.style.visibility = ''; ic.src = src; }
+  if (ic.getAttribute('src') !== src) { ic.style.visibility = ''; ic.src = src; }
   document.getElementById('mrname').textContent = state.mr > 30 ? `레전더리 ${state.mr - 30}` : '';
   document.getElementById('cap').textContent = fmt(cap());
   const mat = location.hash === '#/materials', l = mat ? matGroups().map(g => g.s) : ORDER.filter(s => !state.syn[s.id].hide);
   const li = (s, on, num, pct, tag) => `<li style="${colors(s)}"><${tag} ${on}>${emblem(s)}<span class="n">${esc(nm(s))}</span>${num}<i style="width:${pct}%"></i></${tag.split(' ')[0]}></li>`;
   const rows = l.map(s => {
     if (mat) { const g = matGroups().find(g => g.s === s), p = mv.pick.includes(s.id);
-      return li(s, `aria-pressed="${p}"`, `<b class="${g.keys.length ? 'frac' : ''}">${g.keys.length ? `${g.ok}/${g.keys.length}` : ''}</b>`, g.keys.length ? g.ok / g.keys.length * 100 : 0, `button data-act="pick" data-id="${s.id}"`); }
+      return li(s, `aria-pressed="${p}"`, `<b class="${g.keys.length ? 'frac' : ''}">${g.keys.length ? `${g.ok}/${g.keys.length}<span class="sr"> 재료 모음</span>` : ''}</b>`, g.keys.length ? g.ok / g.keys.length * 100 : 0, `button data-act="pick" data-id="${s.id}"`); }
     const x = state.syn[s.id], [lo, hi] = range(s, x), r = s.ranks.find(r => r.r === x.rank);
     const pct = s.mode ? x.rank / maxRank(s) * 100 : (x.rank < 0 ? (x.standing - lo) / (hi - lo) : Math.max(0, x.standing) / hi) * 100;
-    return li(s, location.hash === '#/s/' + s.id ? 'aria-current="page"' : '', `<span class="t">${s.ranks.length ? esc(r?.ko || r?.en || '') : '평판'}</span><b>${s.ranks.length ? x.rank : Math.floor(pct) + '%'}</b>`, pct, `a href="#/s/${s.id}"`); }).join('');
+    return li(s, location.hash === '#/s/' + s.id ? 'aria-current="page"' : '', `<span class="t">${s.ranks.length ? esc(r?.ko || r?.en || '') : '평판'}</span><b>${s.ranks.length ? x.rank + '<span class="sr">등급</span>' : Math.floor(pct) + '%'}</b>`, pct, `a href="#/s/${s.id}"`); }).join('');
   const has = mat && mv.pick.some(id => l.some(s => s.id === id));
   const html = fold(mat ? 'side-mat' : 'side', 'ranks' + (has ? ' has' : ''), mat ? '재료 볼 곳' : '평판 등급', '', `<ul>${rows}</ul>`), box = document.getElementById('ranks');
   if (box.dataset.html !== html) {
@@ -221,7 +220,7 @@ function home() {
       b = `<div class="shared"><div class="row sp"><span>팩션 오늘 평판</span><span class="num">${fmt(u)} / ${fmt(cap())}</span></div>${bar(u, cap(), 'day')}<label class="chk small"><input type="checkbox" data-rel ${state.relations ? 'checked' : ''}> 동맹·적대 평판도 같이 계산</label></div>`; }
     if (on.length) b += `<div class="grid">${on.map(card).join('')}</div>`;
     if (rest.length) b += `<ul class="rest">${rest.map(s => `<li style="${colors(s)}"><a href="#/s/${s.id}"><i>${emblem(s)}</i><span>${esc(nm(s))}${at[s.id] ? `<small>${at[s.id]}</small>` : ''}</span></a><label class="tick"><input type="checkbox" data-sel="${s.id}" ${sel.has(s.id) ? 'checked' : ''} aria-label="${esc(nm(s))} 선택"></label></li>`).join('')}</ul>`;
-    h += fold('r-' + id, 'group', `${t} <small>${places}</small>`, regionState(on), b).replace('</summary>', rest.length > 1 ? `<button class="link" data-act="selall" data-id="${id}" aria-label="${t} ${rest.every(s => sel.has(s.id)) ? '모두 해제' : '모두 선택'}">${rest.every(s => sel.has(s.id)) ? '모두 해제' : '모두 선택'}</button></summary>` : '</summary>');
+    h += fold('r-' + id, 'group', `${t} <small>${places}</small>`, regionState(on), b).replace('<div class="in">', rest.length > 1 ? `<div class="in"><button class="link all" data-act="selall" data-id="${id}" aria-label="${t} ${rest.every(s => sel.has(s.id)) ? '모두 해제' : '모두 선택'}">${rest.every(s => sel.has(s.id)) ? '모두 해제' : '모두 선택'}</button>` : '<div class="in">');
   }
   for (const id of sel) if (active(SYN[id]) || state.syn[id].hide) sel.delete(id);
   if (sel.size) h += `<div class="selbar"><span><b>${sel.size}곳</b> 선택</span><button class="link" data-act="selclear">선택 해제</button><button class="main" data-act="seladd">진행 중에 추가</button></div>`;
@@ -248,15 +247,15 @@ function detail(s) {
   h += '</section>';
   if (n) h += `<section class="panel"><h2>${esc(n.label)}</h2>${n.items.length ? `<table><thead><tr><th>재료</th><th class="r">필요</th><th class="r">보유</th></tr></thead><tbody>${n.items.map(i => `<tr><td>${matCell(i[0], two(D.items[i[0]], i[0]) + matInfo(i[0]))}</td><td class="r ${have(i) ? 'ok' : ''}">${fmt(i[1])}</td><td class="r">${invInput(i[0])}</td></tr>`).join('')}</tbody></table>` : '<p>필요한 재료가 없습니다.</p>'}<p>${[money(n.money), n.need ? `평판 ${fmt(n.need)}` : ''].filter(Boolean).join(', ')}</p>${n.note ? `<p class="bad">추가 조건: ${esc(n.note)}</p>` : ''}<button class="main" data-act="rankup" data-id="${s.id}" ${ready(s, n) ? '' : 'disabled'}>${n.join ? '가입' : '승급'} 완료 처리</button><p class="small dim">재료는 보유 수량에서 빠집니다.</p></section>`;
   else if (s.ranks.length) h += `<section class="panel"><h2>승급</h2><p>${x.rank >= maxRank(s) ? '최고 등급입니다.' : s.mode === 'weekly' ? '주간 미션 한 번에 1등급씩 오릅니다.' : '버섯을 분석한 수만큼 오릅니다.'}</p></section>`;
-  h += `${fold('d-gain', 'panel', '평판 얻는 방법', '', `<ul>${s.gain.map(g => `<li>${esc(g)}</li>`).join('')}</ul>${s.trade.length ? `<table><thead><tr><th>항목</th><th class="r">평판</th><th class="r">오늘 한도까지</th><th></th></tr></thead><tbody>${s.trade.map((t, i) => `<tr><td>${t[2] ? esc(t[0]) : two(D.items[t[0]], t[0])}</td><td class="r">${fmt(t[1])}</td><td class="r">${t[2] === 2 ? '한도 제외' : fmt(Math.ceil(left(s) / t[1])) + (t[2] ? '회' : '개')}</td><td class="r"><button data-act="trade" data-id="${s.id}" data-i="${i}" aria-label="${esc(t[2] ? t[0] : itemName(t[0]))} 1개 평판 추가">+1</button></td></tr>`).join('')}</tbody></table>` : ''}`)}`;
+  h += `${fold('d-gain', 'panel', '평판 얻는 방법', '', `<ul>${s.gain.map(g => `<li>${esc(g)}</li>`).join('')}</ul>${s.trade.length ? `<table><thead><tr><th>항목</th><th class="r">평판</th><th class="r">오늘 한도까지</th><th><span class="sr">추가</span></th></tr></thead><tbody>${s.trade.map((t, i) => `<tr><td>${t[2] ? esc(t[0]) : two(D.items[t[0]], t[0])}</td><td class="r">${fmt(t[1])}</td><td class="r">${t[2] === 2 ? '한도 제외' : fmt(Math.ceil(left(s) / t[1])) + (t[2] ? '회' : '개')}</td><td class="r"><button data-act="trade" data-id="${s.id}" data-i="${i}" aria-label="+1 ${esc(t[2] ? t[0] : itemName(t[0]))} 평판 추가">+1</button></td></tr>`).join('')}</tbody></table>` : ''}`)}`;
   if (s.ranks.length) h += fold('d-rank', 'panel', '등급표', '', `<div class="scroll"><table><thead><tr><th>등급</th><th>${s.mode === 'mushroom' ? '분석한 버섯' : '승급에 필요한 것'}</th></tr></thead><tbody>${s.ranks.filter(r => r.r >= 0).map(r => `<tr class="${r.r === x.rank ? 'now' : r.r < x.rank ? 'past' : ''}"><td>${r.r} ${two(r.ko, r.en)}</td><td>${s.mode === 'mushroom' ? s.need[r.r] + '개' : s.mode ? (r.r > 1 ? '주간 미션 1회' : '시작 등급') : rankNeed(r)}${r.note ? `<br><span class="small">${esc(r.note)}</span>` : ''}</td></tr>`).join('')}</tbody></table></div>`);
-  h += `</div>${fold('d-offers', 'panel', '보상', `${s.offers.length}개`, `<div class="filters"><input type="search" id="q" placeholder="보상 이름 검색 (한글/영문)" aria-label="보상 검색"><label>등급 <select id="fr"><option value="">전체</option>${[...new Set(s.offers.map(o => o[3]))].sort((a, b) => (a ?? 99) - (b ?? 99)).map(r => `<option value="${r ?? 'x'}">${r === null ? '등급 무관/미표기' : r + '등급'}</option>`).join('')}</select></label><label><input type="checkbox" id="fo"> 미보유만</label>${viewBtns('offer')}</div>${offerList('', 'id="ol"')}<p id="oc" class="small dim"></p>`)}<p class="small"><a href="${esc(s.wiki)}" target="_blank" rel="noopener">위키 원문 보기</a></p>`;
+  h += `</div>${fold('d-offers', 'panel', '보상', `${s.offers.length}개`, `<div class="filters"><input type="search" id="q" placeholder="보상 이름 검색 (한글/영문)" aria-label="보상 검색"><label>등급 <select id="fr"><option value="">전체</option>${[...new Set(s.offers.map(o => o[3]))].sort((a, b) => (a ?? 99) - (b ?? 99)).map(r => `<option value="${r ?? 'x'}">${r === null ? '등급 무관/미표기' : r + '등급'}</option>`).join('')}</select></label><label><input type="checkbox" id="fo"> 미보유만</label>${viewBtns('offer')}</div>${offerList('', 'id="ol"')}<p id="oc" class="small dim" role="status"></p>`)}<p class="small"><a href="${esc(s.wiki)}" target="_blank" rel="noopener">위키 원문 보기 (새 창)</a></p>`;
   return h;
 }
 const offerList = (body, attr = '') => tile.offer ? `<ul class="tiles" ${attr}>${body}</ul>` : `<div class="scroll"><table><thead><tr><th>보유</th><th>찜</th><th>보상</th><th>등급</th><th class="r">가격</th></tr></thead><tbody ${attr}>${body}</tbody></table></div>`;
 const offerItem = (s, o, showSyn) => { const k = offKey(s, o), own = state.own[k], name = esc(o[1] || o[0]);
-  if (tile.offer) return `<li class="${own ? 'own' : ''}"><div class="pic ${/Black(%29|\))/.test(o[5]) ? 'lt' : ''}"><img src="${esc(o[5])}" alt="" loading="lazy" width="96" height="96"></div><label class="tick"><input type="checkbox" data-own="${esc(k)}" ${own ? 'checked' : ''} aria-label="${name} 보유"></label><button class="star" data-wish="${esc(k)}" aria-pressed="${!!state.wish[k]}" aria-label="${name} 위시리스트">${state.wish[k] ? '★' : '☆'}</button><p class="nm">${name}</p>${o[1] && o[1] !== o[0] ? `<p class="dim small">${esc(o[0])}</p>` : ''}${showSyn ? `<a class="small" href="#/s/${s.id}">${esc(nm(s))}</a>` : ''}<p class="cost small"><span>${o[3] === null || o[3] === undefined ? '' : o[3] + '등급'}</span><b class="num">${fmt(o[2])}${o[4] ? ` ${esc(curName(o[4]))}` : ''}</b></p></li>`;
-  return `<tr class="${own ? 'own' : ''}"><td><input type="checkbox" data-own="${esc(k)}" ${own ? 'checked' : ''} aria-label="${esc(o[1] || o[0])} 보유"></td><td><button class="star" data-wish="${esc(k)}" aria-pressed="${!!state.wish[k]}" aria-label="${esc(o[1] || o[0])} 위시리스트">${state.wish[k] ? '★' : '☆'}</button></td><td><div class="item"><span class="pic ${/Black(%29|\))/.test(o[5]) ? 'lt' : ''}"><img src="${esc(o[5])}" alt="" loading="lazy" width="56" height="56"></span><div>${two(o[1], o[0])}${showSyn ? `<br><a class="small" href="#/s/${s.id}">${esc(nm(s))}</a>` : ''}</div></div></td><td>${o[3] ?? ''}</td><td class="r">${fmt(o[2])}${o[4] ? ` ${esc(curName(o[4]))}` : ''}</td></tr>`; };
+  if (tile.offer) return `<li class="${own ? 'own' : ''}"><div class="pic ${o[6] ? 'lt' : ''}"><img src="${esc(o[5])}" alt="" loading="lazy" width="96" height="96"></div><label class="tick"><input type="checkbox" data-own="${esc(k)}" ${own ? 'checked' : ''} aria-label="${name} 보유"></label><button class="star" data-wish="${esc(k)}" aria-pressed="${!!state.wish[k]}" aria-label="${name} 위시리스트">${state.wish[k] ? '★' : '☆'}</button><p class="nm">${name}</p>${o[1] && o[1] !== o[0] ? `<p class="dim small">${esc(o[0])}</p>` : ''}${showSyn ? `<a class="small" href="#/s/${s.id}">${esc(nm(s))}</a>` : ''}<p class="cost small"><span>${o[3] === null || o[3] === undefined ? '' : o[3] + '등급'}</span><b class="num">${fmt(o[2])}${o[4] ? ` ${esc(curName(o[4]))}` : ''}</b></p></li>`;
+  return `<tr class="${own ? 'own' : ''}"><td><input type="checkbox" data-own="${esc(k)}" ${own ? 'checked' : ''} aria-label="${esc(o[1] || o[0])} 보유"></td><td><button class="star" data-wish="${esc(k)}" aria-pressed="${!!state.wish[k]}" aria-label="${esc(o[1] || o[0])} 위시리스트">${state.wish[k] ? '★' : '☆'}</button></td><td><div class="item"><span class="pic ${o[6] ? 'lt' : ''}"><img src="${esc(o[5])}" alt="" loading="lazy" width="56" height="56"></span><div>${two(o[1], o[0])}${showSyn ? `<br><a class="small" href="#/s/${s.id}">${esc(nm(s))}</a>` : ''}</div></div></td><td>${o[3] ?? ''}</td><td class="r">${fmt(o[2])}${o[4] ? ` ${esc(curName(o[4]))}` : ''}</td></tr>`; };
 function fillOffers() {
   const s = SYN[location.hash.slice(4)], body = document.getElementById('ol'); if (!s || !body) return;
   const q = filt.q.trim().toLowerCase();
@@ -313,11 +312,12 @@ function wishlist() {
   return `<div class="head"><h1>위시리스트</h1>${l.length ? viewBtns('offer') : ''}</div>${l.length ? `<section class="panel"><p>남은 양: ${Object.entries(sum).map(([k, v]) => `${esc(k)} <b class="num">${fmt(v)}</b>`).join(', ') || '없음'}</p>${offerList(l.map(([s, o]) => offerItem(s, o, true)).join(''))}</section>` : '<p>보상 목록에서 ☆를 누르면 여기에 모입니다.</p>'}`;
 }
 function settings() {
-  return `<h1 style="margin-bottom:16px">설정</h1><section class="panel"><h2>백업</h2><p>기록은 이 브라우저에만 있습니다. 방문 기록을 지우면 같이 지워지니 가끔 받아 두세요.</p><div class="row"><button class="main" data-act="export">백업 파일 받기</button><button data-act="import">백업 불러오기</button><input type="file" id="file" accept="application/json,.json" hidden><button data-act="reset">모든 기록 지우기</button></div></section><section class="panel"><h2>표시할 신디케이트</h2><div class="checks">${D.syn.map(s => `<label class="chk"><input type="checkbox" data-show="${s.id}" ${state.syn[s.id].hide ? '' : 'checked'}> ${esc(nm(s))}</label>`).join('')}</div></section><section class="panel"><h2>계산 기준</h2><ul><li>일일 한도는 16,000 + 마스터리 랭크 × 500. 레전더리 1은 31로 넣으세요.</li><li>매일 오전 9시(한국 시간)에 초기화됩니다.</li><li>신디케이트 미션 보상과 메달리온은 한도에 안 들어갑니다.</li></ul></section><p class="foot">데이터 기준일 ${D.built}. 등급, 위치, 보상 정보와 이미지 출처: <a href="https://wiki.warframe.com" target="_blank" rel="noopener">WARFRAME Wiki</a> (<a href="https://creativecommons.org/licenses/by-nc-sa/3.0/" target="_blank" rel="noopener">CC BY-NC-SA 3.0</a>). 비공식 팬 사이트이며 Warframe과 관련 이미지의 권리는 Digital Extremes에 있습니다.</p>`;
+  return `<h1 style="margin-bottom:16px">설정</h1><section class="panel"><h2>백업</h2><p>기록은 이 브라우저에만 있습니다. 방문 기록을 지우면 같이 지워지니 가끔 받아 두세요.</p><div class="row"><button class="main" data-act="export">백업 파일 받기</button><button data-act="import">백업 불러오기</button><input type="file" id="file" accept="application/json,.json" hidden><button data-act="undo" ${undoState ? '' : 'disabled'}>마지막 변경 되돌리기</button><button data-act="reset">모든 기록 지우기</button></div></section><section class="panel"><h2>표시할 신디케이트</h2><div class="checks">${D.syn.map(s => `<label class="chk"><input type="checkbox" data-show="${s.id}" ${state.syn[s.id].hide ? '' : 'checked'}> ${esc(nm(s))}</label>`).join('')}</div></section><section class="panel"><h2>계산 기준</h2><ul><li>일일 한도는 16,000 + 마스터리 랭크 × 500. 레전더리 1은 31로 넣으세요.</li><li>매일 오전 9시(한국 시간)에 초기화됩니다.</li><li>신디케이트 미션 보상과 메달리온은 한도에 안 들어갑니다.</li></ul></section><p class="foot">데이터 기준일 ${D.built}. 등급, 위치, 보상 정보와 이미지 출처: <a href="https://wiki.warframe.com" target="_blank" rel="noopener">WARFRAME Wiki (새 창)</a> (<a href="https://creativecommons.org/licenses/by-nc-sa/3.0/" target="_blank" rel="noopener">CC BY-NC-SA 3.0, 새 창</a>). 비공식 팬 사이트이며 Warframe과 관련 이미지의 권리는 Digital Extremes에 있습니다.</p>`;
 }
 
 /* ---------- 렌더링 ---------- */
 let lastHash = null;
+function focusTop() { const t = app.querySelector('h1') || app; t.tabIndex = -1; t.focus({ preventScroll: true }); }
 function render() {
   const h = location.hash || '#/', y = scrollY, a = document.activeElement;
   const mark = a && app.contains(a) ? ['act', 'sel', 'inv', 'at', 'rank', 'standing', 'daily', 'wish', 'own', 'week', 'joined', 'show', 'rel'].filter(k => a.dataset[k] !== undefined).map(k => `[data-${k}="${CSS.escape(a.dataset[k])}"]`).join('') + (a.dataset.id ? `[data-id="${a.dataset.id}"]` : '') + (a.dataset.i ? `[data-i="${a.dataset.i}"]` : '') : '';
@@ -325,18 +325,20 @@ function render() {
   if (h !== lastHash) filt = { q: '', r: '', o: false };
   app.innerHTML = s ? detail(s) : page ? page() : home();
   if (s) { document.getElementById('q').value = filt.q; document.getElementById('fr').value = filt.r; document.getElementById('fo').checked = filt.o; fillOffers(); }
-  document.title = (s ? nm(s) + ' | ' : '') + '워프레임 신디케이트 트래커';
+  document.title = (s ? nm(s) + ' | ' : { '#/materials': '승급 재료 | ', '#/wishlist': '위시리스트 | ', '#/settings': '설정 | ' }[h] || '') + '워프레임 신디케이트 트래커';
   document.querySelectorAll('[data-nav]').forEach(n => (n.dataset.nav === (s ? '' : page ? h.slice(2) : 'home')) ? n.setAttribute('aria-current', 'page') : n.removeAttribute('aria-current'));
   side();
-  if (h !== lastHash) { if (lastHash !== null) app.focus({ preventScroll: true }); scrollTo(0, 0); } else { scrollTo(0, y); if (mark) app.querySelector(mark)?.focus({ preventScroll: true }); }
+  if (h !== lastHash) { if (lastHash !== null) focusTop(); scrollTo(0, 0); } else { scrollTo(0, y); if (mark) { app.querySelector(mark)?.focus({ preventScroll: true }); if (!app.contains(document.activeElement)) { const b = a.dataset.id && app.querySelector(`button[data-id="${a.dataset.id}"]:not(:disabled)`); b ? b.focus({ preventScroll: true }) : focusTop(); } } }
   lastHash = h; tick();
 }
 let tt;
 function toast(m, undo) {
   const t = document.getElementById('toast'); clearTimeout(tt); t.textContent = m;
-  if (undo) { const b = document.createElement('button'); b.textContent = '되돌리기'; b.onclick = () => { if (undoState) { state = normalize(JSON.parse(undoState)); undoState = null; rollover(); save(); render(); toast('되돌렸습니다.'); } }; t.append(b); }
-  tt = setTimeout(() => t.textContent = '', 6000);
+  if (undo) { const b = document.createElement('button'); b.textContent = '되돌리기'; b.onclick = () => { undoLast(); if (document.activeElement === document.body) focusTop(); }; t.append(b); }
+  hideToast();
 }
+function hideToast() { clearTimeout(tt); tt = setTimeout(() => { const t = document.getElementById('toast'); t.matches(':hover, :focus-within') ? hideToast() : t.textContent = ''; }, 6000); }
+function undoLast() { if (!undoState) return; state = normalize(JSON.parse(undoState)); undoState = null; rollover(); save(); render(); toast('되돌렸습니다.'); }
 function tick() {
   const now = new Date(), s = Math.ceil((Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1) - now) / 1000), p = n => String(n).padStart(2, '0');
   document.getElementById('timer').textContent = `${p(s / 3600 | 0)}:${p((s % 3600) / 60 | 0)}:${p(s % 60)}`;
@@ -345,7 +347,7 @@ function tick() {
 /* ---------- 마스터리 랭크 고르기 ---------- */
 const mrPick = document.getElementById('mrpick') || document.body.appendChild(Object.assign(document.createElement('dialog'), { id: 'mrpick' })); // 예전 index.html이 캐시에 남아 있어도 동작하게
 function openMr() { // 1~30은 같은 모양이 세 개씩(동, 은, 금) 이어지므로 3의 배수로 늘어놓는다
-  const it = (n, t) => `<li><button data-act="mrset" data-id="${n}" aria-pressed="${n === state.mr}" aria-label="마스터리 랭크 ${n > 30 ? '레전더리 ' + (n - 30) : n}"><img src="https://wiki.warframe.com/images/IconRank${n}.png" alt="" width="56" height="56"><span>${t}</span></button></li>`;
+  const it = (n, t) => `<li><button data-act="mrset" data-id="${n}" aria-pressed="${n === state.mr}" aria-label="마스터리 랭크 ${n > 30 ? '레전더리 ' + (n - 30) : n}"><img src="${imgUrl(window.WF_RANK[n])}" alt="" width="56" height="56"><span>${t}</span></button></li>`;
   const list = (a, b, f) => Array.from({ length: b - a + 1 }, (_, i) => it(a + i, f(a + i))).join('');
   mrPick.innerHTML = `<div class="row sp"><h2 id="mrh">마스터리 랭크</h2><button class="link" data-act="mrclose">닫기</button></div><p class="small">게임 화면 왼쪽 위의 프로필 사진에 마우스를 올리면 나옵니다. 거기 보이는 것과 같은 심볼을 누르세요.</p><ul class="mrs">${list(1, 30, n => n)}</ul><h3>레전더리</h3><ul class="mrs">${list(31, 40, n => n - 30)}</ul><button class="link" data-act="mrset" data-id="0">아직 랭크가 없어요 (0)</button>`;
   mrPick.showModal(); const on = mrPick.querySelector('[aria-pressed=true]'); if (on) { on.focus({ preventScroll: true }); on.scrollIntoView({ block: 'center' }); }
@@ -361,7 +363,7 @@ addEventListener('pointercancel', release, true);
 const shroom = (s, d) => change(() => { const x = state.syn[s.id]; x.shroom = int(x.shroom + d, 0, 16); x.rank = s.need.filter(n => n <= x.shroom).length - 1; });
 document.addEventListener('submit', e => {
   const f = e.target.closest('[data-add]'); if (!f) return; e.preventDefault();
-  const n = int(f.n.value, 0, 1e6); if (!n) return f.n.focus();
+  const n = int(f.n.value, 0, 1e6); if (!n) { toast('획득한 평판을 1 이상의 숫자로 넣으세요.'); return f.n.focus(); }
   change(() => gain(SYN[f.dataset.add], n));
 });
 document.addEventListener('click', e => {
@@ -383,6 +385,7 @@ document.addEventListener('click', e => {
     case 'shroom-': return shroom(s, -1);
     case 'mat0': return setMat({ all: false });
     case 'mat1': return setMat({ all: true });
+    case 'undo': return undoLast();
     case 'mropen': return openMr();
     case 'mrclose': return mrPick.close();
     case 'mrset': mrPick.close(); return change(() => { state.mr = +b.dataset.id; }, `마스터리 랭크 ${b.dataset.id > 30 ? '레전더리 ' + (b.dataset.id - 30) : b.dataset.id}: 하루 한도 ${fmt(16000 + b.dataset.id * 500)}`);
@@ -420,11 +423,12 @@ document.addEventListener('change', async e => {
   if (d.daily) return change(() => { state.daily[pool(SYN[d.daily])] = int(t.value, 0, cap()); });
 });
 document.addEventListener('input', e => { if (e.target.id === 'q') { filt.q = e.target.value; fillOffers(); } });
-document.addEventListener('error', e => { const i = e.target; if (i.id === 'mricon') { i.style.visibility = 'hidden'; return; } if (i.matches?.('.pic img, .em')) { i.remove(); return; } if (i.matches?.('.face img')) i.src !== i.dataset.small ? i.src = i.dataset.small : i.remove(); }, true);
+document.addEventListener('error', e => { const i = e.target; if (i.id === 'mricon') { i.style.visibility = 'hidden'; return; } if (i.matches?.('.pic img, .em')) { i.remove(); return; } if (i.matches?.('.face img')) i.getAttribute('src') !== i.dataset.small ? i.src = i.dataset.small : i.remove(); }, true);
 document.addEventListener('toggle', e => { const f = e.target; if (f.dataset?.fold && f.isConnected) setFold(f.dataset.fold, f.open); else if (f.dataset?.mi && f.isConnected) f.open ? openMat.add(f.dataset.mi) : openMat.delete(f.dataset.mi); }, true);
 // 목록 중간에서 접어도 제목이 화면 밖으로 밀려나지 않게 한다
 document.addEventListener('click', e => { const f = e.target.closest('summary')?.parentElement; if (f?.open) requestAnimationFrame(() => { if (!f.open && f.getBoundingClientRect().top < 0) f.scrollIntoView({ block: 'start' }); }); });
 addEventListener('hashchange', render);
+document.querySelector('.skip')?.addEventListener('click', e => { e.preventDefault(); focusTop(); app.scrollIntoView(); });
 addEventListener('storage', e => { if (e.key === KEY || e.key === null) { load(); render(); } });
 setInterval(() => { tick(); if (rollover()) { render(); toast('일일 평판이 초기화되었습니다.'); } }, 1000);
 load(); render();

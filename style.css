@@ -1,5 +1,5 @@
 /* 색은 신디케이트에만 쓴다. 나머지는 무채색, 구분은 여백과 얇은 선으로. */
-:root{color-scheme:dark;--bg:#191a1c;--field:#111213;--line:#37393c;--edge:#5a5d62;--text:#edebe7;--dim:#a5a4a0;--ok:#8fc7a0;--bad:#ec958a;--star:#e5c15c;--r:3px}
+:root{color-scheme:dark;--bg:#191a1c;--field:#111213;--line:#37393c;--edge:#75787e;--text:#edebe7;--dim:#a5a4a0;--ok:#8fc7a0;--bad:#ec958a;--star:#e5c15c;--r:3px}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
 a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
@@ -18,8 +18,8 @@ button.main:hover:not(:disabled){background:#fff;border-color:#fff}
 button.wrap{white-space:normal}
 button.link{border:0;padding:4px 0;min-height:28px;font-size:13px;color:var(--dim);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--edge)}
 button.link:hover{color:var(--text)}
-input,select{background:var(--field);border:1px solid var(--line);border-radius:var(--r);padding:6px 9px;min-height:36px}
-input:hover,select:hover{border-color:var(--edge)}
+input,select{background:var(--field);border:1px solid var(--edge);border-radius:var(--r);padding:6px 9px;min-height:36px}
+input:hover,select:hover{border-color:var(--text)}
 input::placeholder{color:#8b8a87}
 input[type=checkbox]{min-height:0;width:17px;height:17px;accent-color:var(--text);margin:0;flex:none}
 input[type=number]{width:104px;font-variant-numeric:tabular-nums}
@@ -27,7 +27,11 @@ input[type=number]{width:104px;font-variant-numeric:tabular-nums}
 .join>:not(:first-child){border-start-start-radius:0;border-end-start-radius:0;margin-left:-1px}
 .join>:not(:last-child){border-start-end-radius:0;border-end-end-radius:0}
 :focus-visible{outline:2px solid var(--text);outline-offset:2px}
-#app:focus-visible{outline:none}
+#app:focus-visible,h1:focus-visible{outline:none}
+html{scroll-padding:116px 0 76px} /* 초점이 고정된 머리글과 아래 막대에 가리지 않게 */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:fixed;left:16px;top:8px;z-index:20;background:var(--text);color:#191a1c;padding:8px 14px;border-radius:var(--r);transform:translateY(-200%)}
+.skip:focus{transform:none}
 
 /* 머리글과 전체 배치 */
 .top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
@@ -92,7 +96,7 @@ summary::before{content:"";flex:none;width:8px;height:8px;border:solid var(--dim
 summary:hover::before{border-color:var(--text)}
 summary .sub{margin-left:auto;text-align:right;color:var(--dim);font-size:14px;font-variant-numeric:tabular-nums}
 summary .sub b{color:var(--text)}
-.fold{scroll-margin-top:64px}
+.fold{scroll-margin-top:-52px}
 .group>summary{position:sticky;top:57px;z-index:3;background:var(--bg);border-bottom:1px solid var(--line);min-height:54px}
 .group>summary h2{font-size:21px}
 .group>summary small{font-size:14px;font-weight:400;letter-spacing:0;color:var(--dim);margin-left:6px}
@@ -144,8 +148,9 @@ summary .sub b{color:var(--text)}
 .rest i{flex:none;display:grid;place-items:center;width:40px;height:40px;background:var(--sbg);border-radius:var(--r)}
 .tick{display:grid;place-items:center;width:44px;height:44px;margin-right:-6px;cursor:pointer}
 .tick input{width:20px;height:20px;cursor:pointer}
-.group>summary .link{margin-left:8px}
-.group:not([open])>summary .link{display:none}
+.group{position:relative}
+.group .all{position:absolute;right:0;top:13px;z-index:4}
+.group[open]:has(.all)>summary{padding-right:68px}
 .selbar{position:sticky;bottom:0;z-index:4;display:flex;align-items:center;gap:18px;background:var(--bg);border-top:1px solid var(--edge);padding:12px 0}
 .selbar>span{margin-right:auto}
 .cash{margin-bottom:20px}
@@ -157,7 +162,7 @@ summary .sub b{color:var(--text)}
 .hero .txt{padding:22px 28px;display:grid;gap:16px;align-content:center}
 .hero h1{font-size:32px}
 dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:5px 18px}
-dt{opacity:.8}dd{margin:0}
+dd{margin:0}
 .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 36px}
 .cols>.panel{align-content:start}
 .cols>details{align-self:start}
@@ -242,7 +247,7 @@ td input[type=number]{width:84px}
 @media(max-width:860px){.layout{grid-template-columns:minmax(0,1fr)}.side{order:-1;position:static;max-height:none;overflow:visible;padding:20px 0 0}.status{margin-bottom:12px}}
 @media(max-width:560px){
 .top{position:static}.top>div{height:auto;padding:10px 16px 0;flex-wrap:wrap;gap:0 24px}nav{height:40px;gap:20px}
-.group>summary .link{margin-left:auto}.group>summary .sub:not(:empty)+.link{margin-left:auto}.group>summary .sub:empty{display:none}.group>summary{top:0;flex-wrap:wrap;padding:8px 0}.fold{scroll-margin-top:0}
+.group>summary .sub:empty{display:none}.group>summary{top:0;flex-wrap:wrap;padding:8px 0}html{scroll-padding-top:92px}.fold{scroll-margin-top:-92px}
 .layout{padding:0 16px}main{padding:16px 0 32px}
 .status{grid-template-columns:72px minmax(0,1fr) minmax(0,1fr);gap:6px 14px}.status img{width:72px;height:72px}
 .rest{grid-template-columns:minmax(0,1fr)}
@@ -253,4 +258,5 @@ td input[type=number]{width:84px}
 .item.mt{flex-direction:column;align-items:stretch!important;gap:6px}
 td:has(>.item:not(.mt)){min-width:140px}td:has(>.item)~.r{white-space:normal;min-width:52px;overflow-wrap:normal}
 }
+@media(forced-colors:active){[aria-pressed=true],[aria-current]{outline:2px solid Highlight;outline-offset:-2px}.bar{border:1px solid}.bar i{background:Highlight}.em.dk{filter:none}}
 @media(prefers-reduced-motion:reduce){summary::before{transition:none}}
