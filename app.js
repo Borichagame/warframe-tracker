@@ -323,15 +323,15 @@ function settings() {
 let lastHash = null, lastPage = null;
 function focusTop() { const t = app.querySelector('h1') || app; t.tabIndex = -1; t.focus({ preventScroll: true }); }
 function render() {
-  const h = location.hash || '#/', hp = h.replace(/^(#\/(?:live|frames|weapons|pets))\/.*/, '$1'), y = scrollY, tabbed = hp === lastPage && h !== lastHash && document.activeElement?.closest('.tabs'), a = document.activeElement;
+  const h = location.hash || '#/', hp = h.replace(/^(#\/(?:live|frames|weapons|modular|pets))\/.*/, '$1'), y = scrollY, tabbed = hp === lastPage && h !== lastHash && document.activeElement?.closest('.tabs'), a = document.activeElement;
   const mark = a && app.contains(a) ? ['act', 'gain', 'sel', 'inv', 'at', 'standing', 'daily', 'own', 'week', 'joined', 'show', 'rel', 'task', 'taskshow', 'once', 'wfed', 'wfp'].filter(k => a.dataset[k] !== undefined).map(k => `[data-${k}="${CSS.escape(a.dataset[k])}"]`).join('') + (a.dataset.id ? `[data-id="${a.dataset.id}"]` : '') + (a.dataset.i ? `[data-i="${a.dataset.i}"]` : '') : '';
-  const s = h.startsWith('#/s/') && SYN[h.slice(4)], page = { '#/todo': todo, '#/live': livePage, '#/frames': frames, '#/weapons': frames, '#/pets': frames, '#/materials': materials, '#/settings': settings }[hp];
+  const s = h.startsWith('#/s/') && SYN[h.slice(4)], page = { '#/todo': todo, '#/live': livePage, '#/frames': frames, '#/weapons': frames, '#/modular': frames, '#/pets': frames, '#/materials': materials, '#/settings': settings }[hp];
   if (h !== lastHash) filt = { q: '', r: '', o: false };
   app.innerHTML = s ? detail(s) : page ? page() : home();
   wfPop(h);
   if (s) { document.getElementById('q').value = filt.q; document.getElementById('fr').value = filt.r; document.getElementById('fo').checked = filt.o; fillOffers(); }
-  document.title = (s ? nm(s) + ' | ' : { '#/todo': '할 일 | ', '#/live': '상인·얼럿 | ', '#/frames': '워프레임 | ', '#/weapons': '무기 | ', '#/pets': '동반자 | ', '#/materials': '승급 재료 | ', '#/settings': '설정 | ' }[hp] || '') + '워프레임 트래커';
-  document.querySelectorAll('[data-nav]').forEach(n => (n.dataset.nav === (s || !page || page === materials ? 'home' : page === frames ? 'frames' : hp.slice(2))) ? n.setAttribute('aria-current', s || h !== hp || hp === '#/weapons' || hp === '#/pets' ? 'true' : 'page') : n.removeAttribute('aria-current'));
+  document.title = (s ? nm(s) + ' | ' : { '#/todo': '할 일 | ', '#/live': '상인·얼럿 | ', '#/frames': '워프레임 | ', '#/weapons': '무기 | ', '#/modular': '조합 무기 | ', '#/pets': '동반자 | ', '#/materials': '승급 재료 | ', '#/settings': '설정 | ' }[hp] || '') + '워프레임 트래커';
+  document.querySelectorAll('[data-nav]').forEach(n => (n.dataset.nav === (s || !page || page === materials ? 'home' : page === frames ? 'frames' : hp.slice(2))) ? n.setAttribute('aria-current', s || h !== hp || (page === frames && hp !== '#/frames') ? 'true' : 'page') : n.removeAttribute('aria-current'));
   document.body.dataset.page = page ? hp.slice(2) : '';
   side();
   if (tabbed) { scrollTo(0, y); app.querySelector('.tabs [aria-current]')?.focus({ preventScroll: true }); }

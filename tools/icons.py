@@ -25,7 +25,7 @@ def key(s):  # live.js의 nameKey와 같아야 한다
     return r or '0'
 item, act, own = {}, {}, {}
 GJ = json.loads(re.search(r'window\.WF_GEAR=(.*);\s*$', open('gear.js', encoding='utf8').read()).group(1)) # 무기와 동반자 화면
-GMAT, GEAR = {m[2] for m in GJ['m']}, {o['i'] for g in GJ['w'] + GJ['c'] for o in g}
+GMAT, GEAR = {m[2] for m in GJ['m']}, {o['i'] for g in GJ['w'] + GJ['c'] + GJ['p'] for o in g}
 SPECIAL = re.compile(r"VoidTrader|Baro|Prisma|Prime|Ki'?teer", re.I)
 PICK = {'Weapons': None, 'Warframes': None, 'Sentinels': None, 'Arcanes': None, 'Relics': re.compile('Bronze$'), 'Bundles': re.compile('MegaPrimeVault'),
         'Resources': re.compile(r'MiscItems|/Research/|Recipes/|TauPerita|HighMoon|' + SPECIAL.pattern, re.I), 'Customs': SPECIAL, 'Flavour': SPECIAL, 'Gear': SPECIAL, 'Upgrades': re.compile('/Expert/')}
@@ -87,8 +87,10 @@ def get(ic):
             time.sleep(1 + n)
     if '00_' + base64.b64encode(hashlib.md5(b).digest()).decode().rstrip('=').replace('/', '-') != want: raise SystemExit('해시 다름: ' + ic)
     if not os.path.exists(cache): os.makedirs(os.path.dirname(cache), exist_ok=True); open(cache, 'wb').write(b)
-    im = Image.open(io.BytesIO(b)).convert('RGBA'); im.thumbnail((320, 320) if ic in BIG else (256, 256) if ic in GEAR else (112, 112), Image.LANCZOS)
-    o = io.BytesIO(); im.save(o, 'WEBP', quality=78, method=6); return ic, o.getvalue()
+    px = 320 if ic in BIG else 256 if ic in GEAR else 112; small = f'{cache[:-4]}.{px}.webp' # 줄인 결과도 남겨 두고 다시 쓴다
+    if os.path.exists(small): return ic, open(small, 'rb').read()
+    im = Image.open(io.BytesIO(b)).convert('RGBA'); im.thumbnail((px, px), Image.LANCZOS)
+    o = io.BytesIO(); im.save(o, 'WEBP', quality=78, method=6); open(small, 'wb').write(o.getvalue()); return ic, o.getvalue()
 need = sorted({*item.values(), *act.values(), *own.values()}); print('이미지', len(need), flush=True)
 with ThreadPoolExecutor(16) as x: got = list(x.map(get, need))
 assets = json.load(open('assets.json', encoding='utf8'))

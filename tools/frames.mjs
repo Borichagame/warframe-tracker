@@ -196,7 +196,6 @@ const G = R2('ExportWeapons'), ST = R2('ExportSentinels'), soft = new Set();
 for (const [u, w] of Object.entries(NEW.weapons)) { if (G[u]) stop('묶음에 이미 있음: ' + w.en); G[u] = { name: say(w.en, w.ko), productCategory: w.cat, masteryReq: w.mr, variantType: / Prime$/.test(w.en) ? 'VT_PRIME' : 'VT_NORMAL', excludeFromMarket: true, totalDamage: 1 }; }
 for (const [u, r] of Object.entries(NEW.parts)) X[u] = { name: say(r.en, r.ko) };
 const nameOf = id => (G[id] || ST[id] || X[id] || W[id])?.name, enOf = id => clean(E[nameOf(id)]), koOf = id => clean(K[nameOf(id)]);
-const MODULAR = /\/(ModularMelee|SUModular|InfKitGun|OperatorAmplifiers|CreaturePets|ZanukaPets|MoaPets|Hoverboard|Vehicles|Deimos\/)|Modular|\/Items\/Deimos/;
 const EVENT = /^(DeimosHalloween|DuviriMurmurInvasion|EntratiEvent|FortunaValentines|JadeShadowsEvent|MechSurvival|RoadToTauEvent|ScarletSpear|WaterFight|TriadEvent)/;
 const SHOP2 = { OtakLastWish: '오탁 (네크랄리스크)', AcrithisKullervoShop: '아크리티스 (두비리)', DuviriMurmurPostEvent: '아크리티스 (두비리)', AspirantZorba: '지망생 조르바 (릴레이)', Hunhow: '헌하우', Melica: '세팔론 멜리카 (자리만)', PerrinSequenceWeapon: '에르고 글래스트 (릴레이)', Temple1999: '플레어 (홀바니아)', Nightcap: '나이트캡 (포르투나)', InfestedLichWeapon: '엘레노어 (홀바니아)', ArchimedeanVoidEclipse: '욘타 (자리만)' };
 const shop2 = {}, evt = {};
@@ -276,7 +275,7 @@ function gear(id, v, cat) {
 }
 const TYPE = { LongGuns: 0, Pistols: 1, Melee: 2, SpaceGuns: 3, SpaceMelee: 3, SentinelWeapons: 4, DrifterMelee: 2 }, arms = new Map();
 for (const [id, v] of Object.entries(G).sort((a, b) => (a[1].productCategory === 'DrifterMelee') - (b[1].productCategory === 'DrifterMelee'))) {
-  if (!(v.productCategory in TYPE) || MODULAR.test(id) || !E[v.name] || v.totalDamage === undefined) continue;
+  if (!(v.productCategory in TYPE) || v.partType || !E[v.name] || v.totalDamage === undefined) continue;
   const en = clean(E[v.name]); if (arms.has(en) || / \(Melee\)$/.test(en)) continue;
   const o = gear(id, v); o.c = TYPE[v.productCategory]; arms.set(en, o);
 }
@@ -298,11 +297,26 @@ for (const [id] of sent) {
 const head = (rx, c, s, note) => { for (const id of uniq(Object.keys({ ...X, ...G }).filter(k => rx.test(k)))) { const q = recipe[id]?.[0], r = C[q], en = enOf(id); pet(id, c, { b: { s: [...synLines([en + ' Blueprint']), ...s], m: r.ingredients.map(i => [matId(i.ItemType), i.ItemCount]), c: r.buildPrice, t: r.buildTime }, z: note }); } };
 head(/\/MoaPetHead\w+$/, 3, [], '조립할 때 코어, 자이로, 브라켓도 하나씩 필요합니다. 모두 포르투나의 렉스가 팝니다.');
 head(/\/ZanukaPetPartHead[A-C]$/, 3, [['파보스의 자매 처치', '완성된 하운드 하나와 무작위 부품 설계도를 받음', '']], '조립할 때 코어, 브라켓, 스태빌라이저도 하나씩 필요합니다.');
+// 조합 무기. 부품 하나하나를 담는다. [무기, 부품, 조립하는 곳과 함께 필요한 부품]
+const AMP = `앰프는 프리즘, 스캐폴드, 브레이스를 하나씩 모아 시터스의 온코나 포르투나의 리틀 덕에게서 조립합니다.`, ZAW = '조우는 스트라이크, 그립, 링크를 하나씩 모아 시터스의 호크에게서 조립합니다.', KIT = '키트건은 챔버, 그립, 로더를 하나씩 모아 조립합니다. 그립에 따라 주무기나 보조무기가 됩니다.';
+const MODP = { LWPT_AMP_OCULUS: [0, 0, AMP], LWPT_AMP_CORE: [0, 1, AMP], LWPT_AMP_BRACE: [0, 2, AMP], LWPT_BLADE: [1, 3, ZAW], LWPT_HILT: [1, 4, ZAW], LWPT_HILT_WEIGHT: [1, 5, ZAW], LWPT_GUN_BARREL: [2, 6, KIT], LWPT_GUN_PRIMARY_HANDLE: [2, 7, KIT], LWPT_GUN_SECONDARY_HANDLE: [2, 8, KIT], LWPT_GUN_CLIP: [2, 9, KIT] };
+const mods = new Map(), rankOf = o => Math.max(-1, ...(synOffer[o.en + ' Blueprint'] || []).map(([, x]) => (x[3] ?? 0) * 1e6 + x[2]));
+for (const [id, v] of Object.entries(G)) {
+  if (!MODP[v.partType] || /PvPVariant/.test(id) || !E[v.name]) continue;
+  const [c, k, z] = MODP[v.partType], o = gear(id, { ...v, creditsCost: 0, platinumCost: 0 });
+  if (mods.has(o.en) || arms.has(o.en) || pets.has(o.en)) stop('이름 겹침 ' + o.en);
+  if (/^Mote /.test(o.en)) { o.s = [['퀼의 온코를 처음 만나면 받음', '퀘스트 ‘내면의 전쟁’을 끝낸 뒤 시터스. 세 부품이 조립된 모트 앰프로 받음', '', 'quills']]; noSrc.splice(noSrc.indexOf(o.en), 1); }
+  if (/^Plague /.test(o.en)) o.b.s = o.b.s.map(([a]) => [a, '플레이그 스타 행사 기간에만', '']);
+  if (o.b) o.b.s = o.b.s.filter(x => !/^콘클레이브/.test(x[0])); // 콘클레이브 전용 부품(PvPVariant)일 수 있어 뺀다
+  mods.set(o.en, Object.assign(o, { c, k, z }));
+}
+{ const o = arms.get('Sirocco') || gear(...Object.entries(G).find(([, v]) => E[v.name] === 'Sirocco')); mods.set(o.en, Object.assign(o, { c: 0, k: 10 })); }
+const ml = [...mods.values()].sort((a, b) => a.k - b.k || rankOf(a) - rankOf(b) || a.ko.localeCompare(b.ko, 'ko')).map(o => [o]);
 const wl = group(arms), cl = group(pets), used = {};
 for (const o of arms.values()) for (const [en, n] of o.a || []) (used[en] ??= []).push([o.en, n]);
 for (const o of arms.values()) if (used[o.en]) o.u = used[o.en];
-console.log('무기', arms.size, '묶음', wl.length, '동반자', pets.size, '묶음', cl.length, '재료', mats.length, '\n출처 없음', noSrc.length, noSrc.join(', '), '\n모르는 곳', [...soft].join(', '));
-const gOut = `/* tools/frames.mjs가 만든 파일. 원본은 frames.js와 같음. 이름의 권리는 Digital Extremes에 있음. */\nwindow.WF_GEAR=${JSON.stringify({ w: wl, c: cl, m: mats })};\n`;
+console.log('무기', arms.size, '묶음', wl.length, '동반자', pets.size, '묶음', cl.length, '조합 부품', ml.length, '재료', mats.length, '\n출처 없음', noSrc.length, noSrc.join(', '), '\n모르는 곳', [...soft].join(', '));
+const gOut = `/* tools/frames.mjs가 만든 파일. 원본은 frames.js와 같음. 이름의 권리는 Digital Extremes에 있음. */\nwindow.WF_GEAR=${JSON.stringify({ w: wl, c: cl, p: ml, m: mats })};\n`;
 fs.writeFileSync(path.join(root, 'gear.js'), gOut);
 const f = path.join(root, 'assets.json'), list = JSON.parse(fs.readFileSync(f, 'utf8'));
 list['gear.js'] = list['frames.js'] = { source: `npm:warframe-public-export-plus@0.6.16 (sha512-${SHA512})와 ${DROP} (sha256-${DROP256}), 게임사 공식 자료(tools/official.json에 주소와 해시)에서 tools/frames.mjs로 만듦` };
