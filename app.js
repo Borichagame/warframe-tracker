@@ -1,9 +1,9 @@
 'use strict';
 const D = window.WF_DATA, MAT = window.WF_MAT, KEY = 'wf-syndicate-tracker-v1', FACTION = 'faction';
-for (const s of D.syn) s.offers.forEach((o, i) => { // o[5]: 보상 이미지 주소
-  const f = window.WF_IMG.f[window.WF_IMG.m[s.id][i]], n = encodeURIComponent(f.replace('!', '')).replace(/'/g, '%27') + '.png';
-  o[5] = 'https://wiki.warframe.com/images/' + (f.endsWith('!') ? n : `thumb/${n}/96px-${n}`);
-});
+const imgUrl = f => { const n = encodeURIComponent(f.replace('!', '')).replace(/'/g, '%27') + '.png';
+  return 'https://wiki.warframe.com/images/' + (f.endsWith('!') ? n : `thumb/${n}/96px-${n}`); };
+for (const s of D.syn) s.offers.forEach((o, i) => { o[5] = imgUrl(window.WF_IMG.f[window.WF_IMG.m[s.id][i]]); }); // o[5]: 보상 이미지 주소
+const matImg = k => imgUrl((window.WF_MATIMG || {})[k] || k.replace(/ /g, ''));
 const SYN = Object.fromEntries(D.syn.map(s => [s.id, s]));
 const app = document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -123,6 +123,14 @@ function setFold(id, open) {
   try { localStorage.setItem(UIKEY, JSON.stringify([...closed])); } catch { /* 접기 상태는 잃어도 된다 */ }
 }
 const fold = (id, cls, title, sub, body, attr = '') => `<details class="fold ${cls}" data-fold="${id}" ${attr} ${closed.has(id) ? '' : 'open'}><summary><h2>${title}</h2><span class="sub">${sub}</span></summary><div class="in">${body}</div></details>`;
+// 줄 보기의 재료 칸: 이미지와 설명
+const matCell = (k, body) => `<div class="item mt"><span class="pic"><img src="${esc(matImg(k))}" alt="" loading="lazy" width="56" height="56"></span><div>${body}</div></div>`;
+
+/* ---------- 줄/타일 보기 (보상과 재료를 따로 기억) ---------- */
+const VIEWKEY = 'wf-syndicate-view-v1', tile = { offer: false, mat: false };
+try { const v = JSON.parse(localStorage.getItem(VIEWKEY)); for (const k in tile) tile[k] = v?.[k] === true; } catch { /* 기본값은 줄 */ }
+function setView(k, on) { tile[k] = on; try { localStorage.setItem(VIEWKEY, JSON.stringify(tile)); } catch { /* 보기 설정은 잃어도 된다 */ } render(); }
+const viewBtns = k => `<span class="join" role="group" aria-label="보기 방식">${[['줄', false], ['타일', true]].map(([t, on]) => `<button data-act="view${+on}" data-id="${k}" aria-pressed="${tile[k] === on}" class="${tile[k] === on ? 'main' : ''}">${t}</button>`).join('')}</span>`;
 
 /* ---------- 화면 조각 ---------- */
 const EMBLEM = { steel: 'SteelIcon(xPink)', hexis: 'ArbitarIcon(xGrey)', suda: 'CephalonIconLightGold', perrin: 'PerrinSequenceIconBlue', veil: 'RedVeilIcon(xRed)', loka: 'LokaIcon(xGreen)', ostron: 'OstronSigil(xLight)', quills: 'TheQuillsSigil', solaris: 'SolarisUnited1(xLight)', vox: 'VoxSolarisIcon(xDark)', ventkids: 'VentkidsIcon(xLight)', entrati: 'EntratiIcon(xLight)', necraloid: 'NecraloidIcon', cavia: 'CaviaSyndicateLogo1(xLight)', holdfasts: 'TheHoldfastsIcon(xDark)', hex: 'HexIcon(xLight)', glaive: 'CleavingGlaiveIcon(xDark)', fornax: 'FornaxAllianceIcon(xLight)', simaris: 'SimarisSigil(xYellow)(xLight)', conclave: 'ConclaveSigil(SxWhite)', kahl: 'GarrisonIcon', nightcap: 'NightcapIcon(xLight)' };
@@ -238,20 +246,22 @@ function detail(s) {
     if (dm) h += `<p class="small dim">${dm.need ? `끝까지 평판 ${fmt(dm.need)}, 매일 채우면 ${dm.days}일` : '평판을 모두 채웠습니다'}</p>`;
   }
   h += '</section>';
-  if (n) h += `<section class="panel"><h2>${esc(n.label)}</h2>${n.items.length ? `<table><thead><tr><th>재료</th><th class="r">필요</th><th class="r">보유</th></tr></thead><tbody>${n.items.map(i => `<tr><td>${two(D.items[i[0]], i[0])}${matInfo(i[0])}</td><td class="r ${have(i) ? 'ok' : ''}">${fmt(i[1])}</td><td class="r">${invInput(i[0])}</td></tr>`).join('')}</tbody></table>` : '<p>필요한 재료가 없습니다.</p>'}<p>${[money(n.money), n.need ? `평판 ${fmt(n.need)}` : ''].filter(Boolean).join(', ')}</p>${n.note ? `<p class="bad">추가 조건: ${esc(n.note)}</p>` : ''}<button class="main" data-act="rankup" data-id="${s.id}" ${ready(s, n) ? '' : 'disabled'}>${n.join ? '가입' : '승급'} 완료 처리</button><p class="small dim">재료는 보유 수량에서 빠집니다.</p></section>`;
+  if (n) h += `<section class="panel"><h2>${esc(n.label)}</h2>${n.items.length ? `<table><thead><tr><th>재료</th><th class="r">필요</th><th class="r">보유</th></tr></thead><tbody>${n.items.map(i => `<tr><td>${matCell(i[0], two(D.items[i[0]], i[0]) + matInfo(i[0]))}</td><td class="r ${have(i) ? 'ok' : ''}">${fmt(i[1])}</td><td class="r">${invInput(i[0])}</td></tr>`).join('')}</tbody></table>` : '<p>필요한 재료가 없습니다.</p>'}<p>${[money(n.money), n.need ? `평판 ${fmt(n.need)}` : ''].filter(Boolean).join(', ')}</p>${n.note ? `<p class="bad">추가 조건: ${esc(n.note)}</p>` : ''}<button class="main" data-act="rankup" data-id="${s.id}" ${ready(s, n) ? '' : 'disabled'}>${n.join ? '가입' : '승급'} 완료 처리</button><p class="small dim">재료는 보유 수량에서 빠집니다.</p></section>`;
   else if (s.ranks.length) h += `<section class="panel"><h2>승급</h2><p>${x.rank >= maxRank(s) ? '최고 등급입니다.' : s.mode === 'weekly' ? '주간 미션 한 번에 1등급씩 오릅니다.' : '버섯을 분석한 수만큼 오릅니다.'}</p></section>`;
   h += `${fold('d-gain', 'panel', '평판 얻는 방법', '', `<ul>${s.gain.map(g => `<li>${esc(g)}</li>`).join('')}</ul>${s.trade.length ? `<table><thead><tr><th>항목</th><th class="r">평판</th><th class="r">오늘 한도까지</th><th></th></tr></thead><tbody>${s.trade.map((t, i) => `<tr><td>${t[2] ? esc(t[0]) : two(D.items[t[0]], t[0])}</td><td class="r">${fmt(t[1])}</td><td class="r">${t[2] === 2 ? '한도 제외' : fmt(Math.ceil(left(s) / t[1])) + (t[2] ? '회' : '개')}</td><td class="r"><button data-act="trade" data-id="${s.id}" data-i="${i}" aria-label="${esc(t[2] ? t[0] : itemName(t[0]))} 1개 평판 추가">+1</button></td></tr>`).join('')}</tbody></table>` : ''}`)}`;
   if (s.ranks.length) h += fold('d-rank', 'panel', '등급표', '', `<div class="scroll"><table><thead><tr><th>등급</th><th>${s.mode === 'mushroom' ? '분석한 버섯' : '승급에 필요한 것'}</th></tr></thead><tbody>${s.ranks.filter(r => r.r >= 0).map(r => `<tr class="${r.r === x.rank ? 'now' : r.r < x.rank ? 'past' : ''}"><td>${r.r} ${two(r.ko, r.en)}</td><td>${s.mode === 'mushroom' ? s.need[r.r] + '개' : s.mode ? (r.r > 1 ? '주간 미션 1회' : '시작 등급') : rankNeed(r)}${r.note ? `<br><span class="small">${esc(r.note)}</span>` : ''}</td></tr>`).join('')}</tbody></table></div>`);
-  h += `</div>${fold('d-offers', 'panel', '보상', `${s.offers.length}개`, `<div class="filters"><input type="search" id="q" placeholder="보상 이름 검색 (한글/영문)" aria-label="보상 검색"><label>등급 <select id="fr"><option value="">전체</option>${[...new Set(s.offers.map(o => o[3]))].sort((a, b) => (a ?? 99) - (b ?? 99)).map(r => `<option value="${r ?? 'x'}">${r === null ? '등급 무관/미표기' : r + '등급'}</option>`).join('')}</select></label><label><input type="checkbox" id="fo"> 미보유만</label></div><div class="scroll"><table><thead><tr><th>보유</th><th>찜</th><th>보상</th><th>등급</th><th class="r">가격</th></tr></thead><tbody id="ol"></tbody></table></div><p id="oc" class="small dim"></p>`)}<p class="small"><a href="${esc(s.wiki)}" target="_blank" rel="noopener">위키 원문 보기</a></p>`;
+  h += `</div>${fold('d-offers', 'panel', '보상', `${s.offers.length}개`, `<div class="filters"><input type="search" id="q" placeholder="보상 이름 검색 (한글/영문)" aria-label="보상 검색"><label>등급 <select id="fr"><option value="">전체</option>${[...new Set(s.offers.map(o => o[3]))].sort((a, b) => (a ?? 99) - (b ?? 99)).map(r => `<option value="${r ?? 'x'}">${r === null ? '등급 무관/미표기' : r + '등급'}</option>`).join('')}</select></label><label><input type="checkbox" id="fo"> 미보유만</label>${viewBtns('offer')}</div>${offerList('', 'id="ol"')}<p id="oc" class="small dim"></p>`)}<p class="small"><a href="${esc(s.wiki)}" target="_blank" rel="noopener">위키 원문 보기</a></p>`;
   return h;
 }
-const offerRow = (s, o, showSyn) => { const k = offKey(s, o), own = state.own[k];
+const offerList = (body, attr = '') => tile.offer ? `<ul class="tiles" ${attr}>${body}</ul>` : `<div class="scroll"><table><thead><tr><th>보유</th><th>찜</th><th>보상</th><th>등급</th><th class="r">가격</th></tr></thead><tbody ${attr}>${body}</tbody></table></div>`;
+const offerItem = (s, o, showSyn) => { const k = offKey(s, o), own = state.own[k], name = esc(o[1] || o[0]);
+  if (tile.offer) return `<li class="${own ? 'own' : ''}"><div class="pic ${/Black(%29|\))/.test(o[5]) ? 'lt' : ''}"><img src="${esc(o[5])}" alt="" loading="lazy" width="96" height="96"></div><label class="tick"><input type="checkbox" data-own="${esc(k)}" ${own ? 'checked' : ''} aria-label="${name} 보유"></label><button class="star" data-wish="${esc(k)}" aria-pressed="${!!state.wish[k]}" aria-label="${name} 위시리스트">${state.wish[k] ? '★' : '☆'}</button><p class="nm">${name}</p>${o[1] && o[1] !== o[0] ? `<p class="dim small">${esc(o[0])}</p>` : ''}${showSyn ? `<a class="small" href="#/s/${s.id}">${esc(nm(s))}</a>` : ''}<p class="cost small"><span>${o[3] === null || o[3] === undefined ? '' : o[3] + '등급'}</span><b class="num">${fmt(o[2])}${o[4] ? ` ${esc(curName(o[4]))}` : ''}</b></p></li>`;
   return `<tr class="${own ? 'own' : ''}"><td><input type="checkbox" data-own="${esc(k)}" ${own ? 'checked' : ''} aria-label="${esc(o[1] || o[0])} 보유"></td><td><button class="star" data-wish="${esc(k)}" aria-pressed="${!!state.wish[k]}" aria-label="${esc(o[1] || o[0])} 위시리스트">${state.wish[k] ? '★' : '☆'}</button></td><td><div class="item"><span class="pic ${/Black(%29|\))/.test(o[5]) ? 'lt' : ''}"><img src="${esc(o[5])}" alt="" loading="lazy" width="56" height="56"></span><div>${two(o[1], o[0])}${showSyn ? `<br><a class="small" href="#/s/${s.id}">${esc(nm(s))}</a>` : ''}</div></div></td><td>${o[3] ?? ''}</td><td class="r">${fmt(o[2])}${o[4] ? ` ${esc(curName(o[4]))}` : ''}</td></tr>`; };
 function fillOffers() {
   const s = SYN[location.hash.slice(4)], body = document.getElementById('ol'); if (!s || !body) return;
   const q = filt.q.trim().toLowerCase();
   const l = s.offers.filter(o => (!q || (o[0] + ' ' + o[1]).toLowerCase().includes(q)) && (filt.r === '' || String(o[3] ?? 'x') === filt.r) && (!filt.o || !state.own[offKey(s, o)])).sort((a, b) => (a[3] ?? 99) - (b[3] ?? 99));
-  body.innerHTML = l.map(o => offerRow(s, o)).join('') || '<tr><td colspan="5">조건에 맞는 보상이 없습니다.</td></tr>';
+  body.innerHTML = l.map(o => offerItem(s, o)).join('') || (tile.offer ? '<li class="none">조건에 맞는 보상이 없습니다.</li>' : '<tr><td colspan="5">조건에 맞는 보상이 없습니다.</td></tr>');
   document.getElementById('oc').textContent = `${l.length}개 표시, 보유 ${s.offers.filter(o => state.own[offKey(s, o)]).length}/${s.offers.length}`;
 }
 let filt = { q: '', r: '', o: false };
@@ -281,24 +291,26 @@ function materials() {
   const sum = c => Object.entries(c).map(([c, v]) => `${esc(curName(c))} <b class="num">${fmt(v)}</b>`).join(', ');
   const inv = k => state.inv[k] || 0;
   const info = (g, k) => { const m = MAT[k], id = g.s.id + '|' + k, note = tot[k] > g.items[k] ? `<p class="small dim">다른 곳까지 합쳐 ${fmt(tot[k])}개</p>` : '';
-    if (picked.length || !m) return two(D.items[k], k) + matInfo(k) + note;
+    if (!tile.mat && picked.length || !m) return two(D.items[k], k) + matInfo(k) + note;
     return `<details class="mi" data-mi="${esc(id)}" ${openMat.has(id) ? 'open' : ''}><summary><span>${esc(itemName(k))}</span><span class="dim small">${esc(m[1])}</span></summary>${D.items[k] && D.items[k] !== k ? `<p class="small dim">${esc(k)}</p>` : ''}<p class="what">${esc(m[0])}</p><ul class="how">${m[2].map(t => `<li>${esc(t)}</li>`).join('')}</ul>${note}</details>`; };
   const row = (g, k) => { const need = g.items[k], d = Math.max(0, need - inv(k)), all = Math.max(0, seen[k] - inv(k));
-    return `<tr><td>${info(g, k)}</td><td class="r">${fmt(need)}</td><td class="r">${invInput(k, g.s.id)}</td><td class="r ${all ? 'bad' : 'ok'}">${d ? fmt(d) : all ? `<span class="small">합계<br>${fmt(all)}</span>` : '충분'}</td></tr>`; };
+    return `<tr><td>${matCell(k, info(g, k))}</td><td class="r">${fmt(need)}</td><td class="r">${invInput(k, g.s.id)}</td><td class="r ${all ? 'bad' : 'ok'}">${d ? fmt(d) : all ? `<span class="small">합계<br>${fmt(all)}</span>` : '충분'}</td></tr>`; };
+  const matTile = (g, k) => { const need = g.items[k], d = Math.max(0, need - inv(k)), all = Math.max(0, seen[k] - inv(k));
+    return `<li><div class="pic"><img src="${esc(matImg(k))}" alt="" loading="lazy" width="96" height="96"></div>${info(g, k)}<div class="qty">${invInput(k, g.s.id)}<span class="num">/ ${fmt(need)}</span></div><p class="small ${all ? 'bad' : 'ok'}">${d ? `${fmt(d)} 부족` : all ? `합계 ${fmt(all)} 부족` : '충분'}</p></li>`; };
   // 여러 신디케이트가 함께 쓰는 재료는, 보이는 신디케이트를 모두 채울 만큼 있어야 다 모은 것으로 본다
   const lack = g => mv.need ? g.keys.filter(k => inv(k) < seen[k]) : g.keys;
   const block = g => { const ks = lack(g);
     return fold((picked.length ? 'p-' : 'm-') + g.s.id, 'panel mat', esc(nm(g.s)), `${esc(mv.all ? '최고 등급까지' : g.n.label)}${g.keys.length ? ` · 재료 <b>${g.ok}/${g.keys.length}</b>` : ''}`,
-      `${ks.length ? `<div class="scroll"><table><thead><tr><th>재료</th><th class="r">필요</th><th class="r">보유</th><th class="r">부족</th></tr></thead><tbody>${ks.map(k => row(g, k)).join('')}</tbody></table></div>` : `<p>${g.keys.length ? '다 모았습니다.' : '재료 없음'}</p>`}${sum(g.cash) ? `<p>${sum(g.cash)}</p>` : ''}`, `style="${colors(g.s)}"`); };
+      `${ks.length && tile.mat ? `<ul class="tiles mats">${ks.map(k => matTile(g, k)).join('')}</ul>` : ks.length ? `<div class="scroll"><table><thead><tr><th>재료</th><th class="r">필요</th><th class="r">보유</th><th class="r">부족</th></tr></thead><tbody>${ks.map(k => row(g, k)).join('')}</tbody></table></div>` : `<p>${g.keys.length ? '다 모았습니다.' : '재료 없음'}</p>`}${sum(g.cash) ? `<p>${sum(g.cash)}</p>` : ''}`, `style="${colors(g.s)}"`); };
   const list = mv.need && !picked.length ? shown.filter(g => lack(g).length) : shown, gone = shown.length - list.length;
   return `<div class="head"><h1>승급 재료</h1>${picked.length ? '<span><button class="link" data-act="pickall">전체 보기</button></span>' : ''}</div>
-<div class="head"><span class="row"><span class="join"><button data-act="mat0" aria-pressed="${!mv.all}" class="${mv.all ? '' : 'main'}">다음 승급까지</button><button data-act="mat1" aria-pressed="${mv.all}" class="${mv.all ? 'main' : ''}">최고 등급까지</button></span><label class="chk"><input type="checkbox" id="mneed" ${mv.need ? 'checked' : ''}> 부족한 것만</label></span><span><button class="link" data-act="open">모두 펼치기</button><button class="link" data-act="close">모두 접기</button></span></div>
+<div class="head"><span class="row"><span class="join"><button data-act="mat0" aria-pressed="${!mv.all}" class="${mv.all ? '' : 'main'}">다음 승급까지</button><button data-act="mat1" aria-pressed="${mv.all}" class="${mv.all ? 'main' : ''}">최고 등급까지</button></span><label class="chk"><input type="checkbox" id="mneed" ${mv.need ? 'checked' : ''}> 부족한 것만</label>${viewBtns('mat')}</span><span><button class="link" data-act="open">모두 펼치기</button><button class="link" data-act="close">모두 접기</button></span></div>
 ${sum(cash) && list.length > 1 ? `<p class="cash">합계 ${sum(cash)}</p>` : ''}${list.map(block).join('')}${!groups.length ? '<p>필요한 재료가 없습니다.</p>' : gone ? `<p class="dim">다 모은 곳 ${gone}곳은 숨겼습니다.</p>` : ''}`;
 }
 function wishlist() {
   const l = D.syn.flatMap(s => s.offers.filter(o => state.wish[offKey(s, o)]).map(o => [s, o])), sum = {};
   l.forEach(([s, o]) => { if (!state.own[offKey(s, o)]) { const k = o[4] ? curName(o[4]) : `${nm(s)} 평판`; sum[k] = (sum[k] || 0) + o[2]; } });
-  return `<h1 style="margin-bottom:16px">위시리스트</h1>${l.length ? `<section class="panel"><p>남은 양: ${Object.entries(sum).map(([k, v]) => `${esc(k)} <b class="num">${fmt(v)}</b>`).join(', ') || '없음'}</p><div class="scroll"><table><thead><tr><th>보유</th><th>찜</th><th>보상</th><th>등급</th><th class="r">가격</th></tr></thead><tbody>${l.map(([s, o]) => offerRow(s, o, true)).join('')}</tbody></table></div></section>` : '<p>보상 목록에서 ☆를 누르면 여기에 모입니다.</p>'}`;
+  return `<div class="head"><h1>위시리스트</h1>${l.length ? viewBtns('offer') : ''}</div>${l.length ? `<section class="panel"><p>남은 양: ${Object.entries(sum).map(([k, v]) => `${esc(k)} <b class="num">${fmt(v)}</b>`).join(', ') || '없음'}</p>${offerList(l.map(([s, o]) => offerItem(s, o, true)).join(''))}</section>` : '<p>보상 목록에서 ☆를 누르면 여기에 모입니다.</p>'}`;
 }
 function settings() {
   return `<h1 style="margin-bottom:16px">설정</h1><section class="panel"><h2>백업</h2><p>기록은 이 브라우저에만 있습니다. 방문 기록을 지우면 같이 지워지니 가끔 받아 두세요.</p><div class="row"><button class="main" data-act="export">백업 파일 받기</button><button data-act="import">백업 불러오기</button><input type="file" id="file" accept="application/json,.json" hidden><button data-act="reset">모든 기록 지우기</button></div></section><section class="panel"><h2>표시할 신디케이트</h2><div class="checks">${D.syn.map(s => `<label class="chk"><input type="checkbox" data-show="${s.id}" ${state.syn[s.id].hide ? '' : 'checked'}> ${esc(nm(s))}</label>`).join('')}</div></section><section class="panel"><h2>계산 기준</h2><ul><li>일일 한도는 16,000 + 마스터리 랭크 × 500. 레전더리 1은 31로 넣으세요.</li><li>매일 오전 9시(한국 시간)에 초기화됩니다.</li><li>신디케이트 미션 보상과 메달리온은 한도에 안 들어갑니다.</li></ul></section><p class="foot">데이터 기준일 ${D.built}. 등급, 위치, 보상 정보와 이미지 출처: <a href="https://wiki.warframe.com" target="_blank" rel="noopener">WARFRAME Wiki</a> (<a href="https://creativecommons.org/licenses/by-nc-sa/3.0/" target="_blank" rel="noopener">CC BY-NC-SA 3.0</a>). 비공식 팬 사이트이며 Warframe과 관련 이미지의 권리는 Digital Extremes에 있습니다.</p>`;
@@ -361,6 +373,7 @@ document.addEventListener('click', e => {
     case 'shroom-': return shroom(s, -1);
     case 'mat0': return setMat({ all: false });
     case 'mat1': return setMat({ all: true });
+    case 'view0': case 'view1': return setView(b.dataset.id, b.dataset.act === 'view1');
     case 'pickall': return setMat({ pick: [] });
     case 'pick': { const on = mv.pick.includes(s.id); if (!on) setFold('p-' + s.id, true); return setMat({ pick: on ? mv.pick.filter(id => id !== s.id) : [...mv.pick, s.id] }); }
     case 'open': case 'close': app.querySelectorAll('[data-fold]').forEach(f => { f.open = b.dataset.act === 'open'; }); return;
