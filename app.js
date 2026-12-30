@@ -345,8 +345,7 @@ function toast(m, undo) {
 function hideToast() { clearTimeout(tt); tt = setTimeout(() => { const t = document.getElementById('toast'); t.matches(':hover, :focus-within') ? hideToast() : t.textContent = ''; }, 6000); }
 function undoLast() { if (!undoState) return; state = normalize(JSON.parse(undoState)); undoState = null; rollover(); save(); render(); toast('되돌렸습니다.'); }
 function tick() {
-  const now = new Date(), s = Math.ceil((Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1) - now) / 1000), p = n => String(n).padStart(2, '0');
-  document.getElementById('timer').textContent = `${p(s / 3600 | 0)}:${p((s % 3600) / 60 | 0)}:${p(s % 60)}`;
+  document.getElementById('timer').innerHTML = untilHtml(nextDay());
 }
 
 /* ---------- 마스터리 랭크 고르기 ---------- */
