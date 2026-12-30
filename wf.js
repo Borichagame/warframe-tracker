@@ -69,10 +69,10 @@ const wfTime = s => { const d = Math.floor(s / 86400), h = Math.floor(s % 86400 
 const WFRARE = ['25.33%', '11%', '2%'];
 function wfSrc(s) {
   if (s[0] !== 0) return `<li><b>${s[3] ? `<a href="#/s/${esc(s[3])}">${esc(s[0])}</a>` : esc(s[0])}</b>${s[2] ? ` <span class="num rate">${esc(s[2])}</span>` : ''}${s[1] ? `<small>${esc(s[1])}</small>` : ''}</li>`;
-  const list = l => l.map(([n, r]) => `<span class="rel r${r}">${esc(n)} <small>${WFRARE[r]}</small></span>`).join('');
+  const list = l => l.map(([n, r]) => `<span class="rel r${r}">${itB(`n:${n} 성유물`, esc(n))} <small>${WFRARE[r]}</small></span>`).join('');
   return `<li>${s[1].length ? `<b>성유물</b> <span class="small dim">온전한 상태일 때 확률</span><p class="rels">${list(s[1])}</p>` : '<b>지금 나오는 성유물 없음</b><small>거래나 바르지아 교환으로 구함</small>'}${s[2].length ? `<details class="mi"><summary><span class="dim">지금 안 나오는 성유물 ${s[2].length}개</span></summary><p class="rels">${list(s[2])}</p></details>` : ''}</li>`;
 }
-const wfMats = (g, l) => l.map(([i, n]) => `${esc(wfMat(g, i)[1])} ${fmt(n)}`).join(', ');
+const wfMats = (g, l) => l.map(([i, n]) => `${itB('k:' + wfMat(g, i)[2], esc(wfMat(g, i)[1]))} ${fmt(n)}`).join(', ');
 // 한 곳에서 여러 임무로 나오면 장소를 되풀이하지 않고 묶는다
 const wfSrcs = l => { const at = {}; for (const s of l) if (s[0] !== 0 && s[1] && !s[3]) (at[s[1]] ??= []).push(s); return l.map(s => { const g = s[0] !== 0 && !s[3] && at[s[1]]; return !g || g.length < 3 ? wfSrc(s) : g[0] === s ? `<li><b>${esc(s[1])}</b><p class="rels">${g.map(x => `<span class="rel">${esc(x[0])} <small class="rate">${esc(x[2])}</small></span>`).join('')}</p></li>` : ''; }).join(''); };
 const WFNO = '<li class="dim">얻는 곳을 확인하지 못했습니다.</li>';
@@ -85,16 +85,17 @@ function wfSum(g, f) { // 아직 만들지 않은 것만 더한다
   wfParts(f).forEach((p, i) => { if (!p.t || (i && r.k >> i & 1)) return; const x = p.q || 1; cr += p.c * x; for (const [m, n] of p.m) sum.set(m, (sum.get(m) || 0) + n * x); });
   if (!sum.size) return '';
   const l = [...sum].map(([i, need]) => { const [en, ko, k, where] = wfMat(g, i), have = Object.hasOwn(state.inv, en) ? state.inv[en] : 0; return { en, ko, k, where, need, have, left: Math.max(0, need - have) }; }).sort((a, b) => !a.left - !b.left);
-  const body = `<ul class="tiles mats">${l.map(x => `<li><div class="pic"><img src="${esc(iconOf('m', x.k))}" alt="" loading="lazy" width="96" height="96"></div><p class="nm">${esc(x.ko)}</p><p class="where${x.where ? '' : ' dim'}">${esc(x.where || '얻는 곳을 확인하지 못함')}</p><div class="qty"><input type="number" min="0" value="${x.have}" data-inv="${esc(x.en)}" aria-label="${esc(x.ko)} 보유 수량" inputmode="numeric"><span class="num">/ ${fmt(x.need)}</span></div><p class="small ${x.left ? 'bad' : 'ok'}">${x.left ? fmt(x.left) + ' 부족' : '충분'}</p></li>`).join('')}</ul>`;
+  const body = `<ul class="tiles mats">${l.map(x => `<li><div class="pic"><img src="${esc(iconOf('m', x.k))}" alt="" loading="lazy" width="96" height="96"></div><p class="nm">${itB('k:' + x.k, esc(x.ko))}</p><p class="where${x.where ? '' : ' dim'}">${esc(x.where || '얻는 곳을 확인하지 못함')}</p><div class="qty"><input type="number" min="0" value="${x.have}" data-inv="${esc(x.en)}" aria-label="${esc(x.ko)} 보유 수량" inputmode="numeric"><span class="num">/ ${fmt(x.need)}</span></div><p class="small ${x.left ? 'bad' : 'ok'}">${x.left ? fmt(x.left) + ' 부족' : '충분'}</p></li>`).join('')}</ul>`;
   return fold('wf-mat', 'panel', '남은 재료', `${l.filter(x => !x.left).length}/${l.length} 모음, 크레딧 ${fmt(cr)}`, body);
 }
 const wfBar = (name, g) => `<div class="wfbar"><div><h2 id="wfname">${esc(name)}</h2><p class="st">${wfLine(g).join(' ')}</p></div><button class="x" data-act="wfclose" aria-label="닫기">×</button></div>`;
 const wfCount = (ps, r) => { const make = ps.reduce((m, p, i) => i && p.t ? m | 1 << i : m, 0); return `${bits(r.b & (1 << ps.length) - 1)}/${ps.length} 구함${make ? `, ${bits(r.k & make)}/${bits(make)} 제작` : ''}`; };
 const wfDone = (f, r) => r.b || r.k ? `<div class="row"><button class="${wfMade(f, r) ? 'main' : ''}" data-act="wfmade" data-id="${esc(f.en)}">완성해서 보유에 추가</button></div>` : '';
 const wfLink = (en, n) => { const g = wfList('weapons').find(g => g.some(f => f.en === en)), i = g.findIndex(f => f.en === en); return `<a href="${wfUrl(g)}" data-wfin="${i}">${esc(g[i].ko)}</a>${n ? ` ${n}개 필요` : ''}`; };
+const wfInfo = f => `<p><button class="link" data-item="e:${esc(f.en)}" data-name="${esc(f.ko)}" aria-haspopup="dialog">${esc(f.ko)} 능력치와 설명</button></p>`;
 function gearDetail(g) {
   const n = g[0], f = g[Math.min(wfKind, g.length - 1)], r = wfGet(f), ps = wfParts(f), sub = [f.en, WFC[g.tab][f.c] + (g.tab === 'modular' ? ' ' + WFK[f.k] : ''), f.r && `마스터리 랭크 ${f.r} 이상`].filter(Boolean).join(', ');
-  let h = `${wfBar(f.ko, g)}<section class="wfh gear">${wfPic(f)}<div><p class="dim">${esc(sub)}</p>${wfHave(g)}</div></section>`;
+  let h = `${wfBar(f.ko, g)}<section class="wfh gear">${wfPic(f)}<div><p class="dim">${esc(sub)}</p>${wfInfo(f)}${wfHave(g)}</div></section>`;
   if (g.length > 1) h += `<div class="join kinds" role="group" aria-label="종류">${g.map((x, i) => `<button data-act="wfkind" data-id="${i}" aria-pressed="${x === f}" class="${x === f ? 'main' : ''}">${esc(wfShort(x, g))}</button>`).join('')}</div>`;
   if (f.s || !f.b) h += `<section class="panel"><h2>${f.b ? '완제품으로 얻는 곳' : '얻는 곳'}</h2><ul class="src">${(f.s || []).map(wfSrc).join('') || WFNO}</ul>${f.z && !f.b ? `<p>${esc(f.z)}</p>` : ''}</section>`;
   if (f.b) h += fold('wf-part', 'panel', f.p ? '설계도와 부품' : '만드는 법', wfCount(ps, r), `<ul class="parts">${ps.map((p, i) => wfPart(g, f, p, i)).join('')}</ul>${f.z ? `<p>${esc(f.z)}</p>` : ''}${wfDone(f, r)}`);
@@ -108,7 +109,7 @@ function wfDetail(g) {
   if (g.tab !== 'frames') return gearDetail(g);
   const n = g[0], a = wfGet(n), kinds = g.filter(f => f.b || f.q), f = kinds[Math.min(wfKind, kinds.length - 1)], r = wfGet(f);
   const kind = x => x === n ? '일반' : x.ko.replace(n.ko + ' ', '');
-  let h = `${wfBar(n.ko, g)}<section class="wfh">${wfPic(n)}<div><p class="dim">${esc(n.en)}</p>${wfHave(g)}<div class="feed">${wfFed(n, '헬민스에 먹임')}${!a.fed && a.n ? `<button data-act="wfeed" data-id="${esc(n.en)}">지금 하나 먹이기</button>` : ''}<p class="small"><span class="dim">헬민스 능력</span> ${esc(n.h)}</p></div></div></section>`;
+  let h = `${wfBar(n.ko, g)}<section class="wfh">${wfPic(n)}<div><p class="dim">${esc(n.en)}</p>${wfInfo(f)}${wfHave(g)}<div class="feed">${wfFed(n, '헬민스에 먹임')}${!a.fed && a.n ? `<button data-act="wfeed" data-id="${esc(n.en)}">지금 하나 먹이기</button>` : ''}<p class="small"><span class="dim">헬민스 능력</span> ${esc(n.h)}</p></div></div></section>`;
   if (kinds.length > 1) h += `<div class="join kinds" role="group" aria-label="종류">${kinds.map((x, i) => `<button data-act="wfkind" data-id="${i}" aria-pressed="${x === f}" class="${x === f ? 'main' : ''}">${esc(kind(x))}</button>`).join('')}</div>`;
   if (f.q) return h + `<p>${esc(f.q)}</p>`;
   h += fold('wf-part', 'panel', '설계도와 부품', wfCount(wfParts(f), r), `<ul class="parts">${[f.b, ...f.p].map((p, i) => wfPart(g, f, p, i)).join('')}</ul>${wfDone(f, r)}`);
@@ -123,7 +124,7 @@ function wfPop(h) {
   if (h !== wfGone) wfGone = '';
   if (!g || wfGone) return wfShut();
   const same = wfBox.open && wfOpen === g, y = same ? wfBox.scrollTop : 0, a = wfBox.contains(document.activeElement) ? document.activeElement : null;
-  const mark = a && !t.contains(a) ? ['act', 'id', 'wfed', 'wfp', 'i', 'inv', 'mi', 'shop', 'view', 'gain', 'at', 'standing', 'daily', 'own', 'week', 'joined'].filter(k => a.dataset[k] !== undefined).map(k => `[data-${k}="${CSS.escape(a.dataset[k])}"]`).join('') : '', sum = a?.closest('summary')?.parentElement.dataset.fold;
+  const mark = a && !t.contains(a) ? ['act', 'id', 'item', 'wfed', 'wfp', 'i', 'inv', 'mi', 'shop', 'view', 'gain', 'at', 'standing', 'daily', 'own', 'week', 'joined'].filter(k => a.dataset[k] !== undefined).map(k => `[data-${k}="${CSS.escape(a.dataset[k])}"]`).join('') : '', sum = a?.closest('summary')?.parentElement.dataset.fold;
   if (!same) wfBox.replaceChildren(document.createElement('div'));
   const opened = same && [...wfBox.querySelectorAll('[data-shr]')].map(d => d.open); // 펼친 재료 목록은 체크해도 그대로
   wfBox.firstChild.innerHTML = g.ranks ? detail(g) : wfDetail(g); wfOpen = g; wfBox.classList.toggle('syn', !!g.ranks);

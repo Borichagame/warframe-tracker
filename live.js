@@ -83,7 +83,7 @@ function nodeKo(s) { // "Bode (Ceres)" → "세레스, Bode"
   return m ? `${pickName('planet', m[2]) || m[2]}, ${m[1]}` : /^TauNode/.test(s) ? '타우' : s;
 }
 const plainKo = s => pickName('plain', s) || s;
-const rewardKo = l => l.map(i => `${esc(itemKo(i))}${i.n > 1 ? `&nbsp;<span class="num amt">${fmt(i.n)}</span>` : ''}`).map((t, n, a) => `<span class="it">${t}${n < a.length - 1 ? ',' : ''}</span>`).join(' ');
+const rewardKo = l => l.map(i => `${itB(itPath(i), esc(itemKo(i)))}${i.n > 1 ? `&nbsp;<span class="num amt">${fmt(i.n)}</span>` : ''}`).map((t, n, a) => `<span class="it">${t}${n < a.length - 1 ? ',' : ''}</span>`).join(' ');
 const agoText = m => m >= 60 ? `${m / 60 | 0}시간${m % 60 ? ` ${m % 60}분` : ''}` : `${m}분`;
 function untilHtml(t) { // 4일 13시간 53분 29초. 목록에서는 하루 넘게 남은 것만 두 줄
   const s = Math.max(0, Math.ceil((t - Date.now()) / 1e3)), d = s / 86400 | 0, h = s % 86400 / 3600 | 0, m = s % 3600 / 60 | 0, u = (n, w) => `${n}<i>${w}</i>`;
@@ -98,8 +98,8 @@ const isOn = (x, now = Date.now()) => x.from <= now && x.to > now;
 /* 할 일 목록에 붙는 이번 내용 */
 function taskNote(id) {
   if (!live) return '';
-  const pick = k => (live.circuit.find(c => c.kind === k)?.names || []).map(n => esc(plainKo(n))).join(', ');
-  return { circuit: () => pick('normal'), circuithard: () => pick('hard'), teshin: () => isOn(live.teshin) && live.teshin.en ? `이번 주 ${esc(STEEL[live.teshin.en] || live.teshin.en)}, 에센스 ${live.teshin.cost}` : '' }[id]?.() || '';
+  const pick = k => (live.circuit.find(c => c.kind === k)?.names || []).map(n => itB('e:' + n, esc(plainKo(n)))).join(', ');
+  return { circuit: () => pick('normal'), circuithard: () => pick('hard'), teshin: () => isOn(live.teshin) && live.teshin.en ? `이번 주 ${itB('e:' + live.teshin.en, esc(STEEL[live.teshin.en] || live.teshin.en))}, 에센스 ${live.teshin.cost}` : '' }[id]?.() || '';
 }
 
 /* 오늘의 노드: 출격, 집정관 사냥, 아르키메디아, 신디케이트 미션 */
@@ -121,14 +121,14 @@ const jobSyn = () => synAt(), onJobs = () => ['ostron', 'solaris', 'entrati', 'n
 const jobName = b => b.vault ? `격리 금고 ${/^Chamber[A-Z]$/.test(b.room) ? b.room.slice(-1) + ' 챔버' : ''}`.trim() : BOUNTY && Object.hasOwn(BOUNTY.jobs, b.en.toLowerCase()) ? BOUNTY.jobs[b.en.toLowerCase()] : b.en;
 function jobGoods(k) {
   const l = BOUNTY && Object.hasOwn(BOUNTY.tables, k) ? BOUNTY.tables[k] : [];
-  return l.length ? `<ul class="gifts">${l.map(r => { const [i, lo = 1, hi = lo] = [].concat(r), [name, p] = BOUNTY.items[i]; return `<li>${pic(iconOf(p === 'endo' || p === 'credits' ? 't' : 'm', p))}<span>${esc(name)}${hi > 1 ? ` <span class="num">${lo < hi ? fmt(lo) + '~' : ''}${fmt(hi)}</span>` : ''}</span></li>`; }).join('')}</ul>` : '<p class="dim">보상 정보가 없습니다.</p>';
+  return l.length ? `<ul class="gifts">${l.map(r => { const [i, lo = 1, hi = lo] = [].concat(r), [name, p] = BOUNTY.items[i]; return `<li>${pic(iconOf(p === 'endo' || p === 'credits' ? 't' : 'm', p))}<span>${itB(p === 'endo' || p === 'credits' ? '' : 'k:' + p, esc(name))}${hi > 1 ? ` <span class="num">${lo < hi ? fmt(lo) + '~' : ''}${fmt(hi)}</span>` : ''}</span></li>`; }).join('')}</ul>` : '<p class="dim">보상 정보가 없습니다.</p>';
 }
 const jobRow = (id, name, sub, right, body) => `<details class="job" data-job="${esc(id)}" ${openJob.has(id) ? 'open' : ''}><summary><span><b>${esc(name)}</b>${sub ? `<small>${sub}</small>` : ''}</span>${right}</summary><div>${body}</div></details>`;
 function jobsBody(s) {
   if (FIXED[s.id]) {
     if (!BOUNTY) return '<p>받는 중입니다.</p>';
     const l = [...'ABCDEF'].map(c => [FIXED[s.id].replace('?', c).replace('#', ''), FIXED[s.id].replace('?', c).replace('#', 'A')].find(k => Object.hasOwn(BOUNTY.tables, k))).filter(Boolean);
-    return (s.id === 'holdfasts' ? `<p>난이도에 따라 ${esc(itemName('Voidplume Quill'))} 1~5개를 받습니다. 1개를 교환하면 평판 2,500입니다.</p>` : '<p class="dim">의뢰별 평판은 확인된 수치가 없어 보상만 적었습니다.</p>') + l.map((k, n) => jobRow(s.id + n, `${n + 1}단계 의뢰`, '', '', jobGoods(k))).join('');
+    return (s.id === 'holdfasts' ? `<p>난이도에 따라 ${itB('e:Voidplume Quill', esc(itemName('Voidplume Quill')))} 1~5개를 받습니다. 1개를 교환하면 평판 2,500입니다.</p>` : '<p class="dim">의뢰별 평판은 확인된 수치가 없어 보상만 적었습니다.</p>') + l.map((k, n) => jobRow(s.id + n, `${n + 1}단계 의뢰`, '', '', jobGoods(k))).join('');
   }
   if (!live || !BOUNTY) return liveErr ? '<p>정보를 받지 못했습니다. 인터넷 연결을 확인하고 잠시 뒤 다시 열어 보세요.</p>' : '<p>받는 중입니다.</p>';
   const syn = s.id === 'necraloid' ? 'entrati' : s.id, l = live.jobs.filter(b => b.syn === syn && isOn(b) && (s.id !== 'necraloid' || b.vault)).sort((a, b) => a.vault - b.vault || !!a.sky - !!b.sky || a.lv[0] - b.lv[0]); if (!l.length) return '<p>새 의뢰를 기다리는 중입니다.</p>';
@@ -165,7 +165,7 @@ function onceList() {
   for (const a of live.alerts) if (a.id && isOn(a, now)) l.push({ kind: 'alert', id: 'alert:' + a.id, name: rewardKo(a.reward) || '얼럿', note: alertAt(a), to: a.to, label: '남음', pic: firstPic(a.reward) });
   for (const b of live.baro) if (isOn(b, now)) l.push({ kind: 'baro', id: 'baro:' + b.from, name: '바로 키티어', note: esc(nodeKo(b.at)), to: b.to, label: '뒤 떠남', pic: pic(iconOf('t', 'baro'), 'who1') });
   for (const i of live.invasions) if (i.id && !i.end) l.push({ kind: 'invasion', id: 'invasion:' + i.id, name: `침공, ${esc(nodeKo(i.node))}`, note: i.sides.filter(s => s.reward.length).map(s => `${esc(sideKo(s.who))} 편 ${rewardKo(s.reward)}`).join('<br>'), to: 0, pic: firstPic(i.sides.flatMap(s => s.reward)) });
-  for (const d of live.darvo) if (isOn(d, now) && d.sold < d.all) l.push({ kind: 'darvo', id: 'darvo:' + d.from, name: `다르보 할인, ${esc(itemKo(d))}`, note: `플래티넘 ${fmt(d.now)} (${d.off}% 할인)`, to: d.to, label: '뒤 바뀜', pic: firstPic([d]) });
+  for (const d of live.darvo) if (isOn(d, now) && d.sold < d.all) l.push({ kind: 'darvo', id: 'darvo:' + d.from, name: `다르보 할인, ${itB(itPath(d), esc(itemKo(d)))}`, note: `플래티넘 ${fmt(d.now)} (${d.off}% 할인)`, to: d.to, label: '뒤 바뀜', pic: firstPic([d]) });
   return l;
 }
 
@@ -197,15 +197,15 @@ function livePage() {
   const war = i => `<li class="inv ${i.end ? 'end' : ''}"><p class="row sp"><b>${esc(nodeKo(i.node))}</b>${i.end ? '<span>끝남</span>' : ''}</p>${bar2(i)}<div class="gives">${i.sides.map(s => s.reward.length ? `<div>${firstPic(s.reward)}<span>${rewardKo(s.reward)}</span></div>` : '<div><span class="dim">보상 없음</span></div>').join('')}</div></li>`;
 
   const goods = (l, a, b) => { const price = i => [i.a ? `${a} <b class="num">${fmt(i.a)}</b>` : '', i.b ? `${b} <b class="num">${fmt(i.b)}</b>` : ''].filter(Boolean);
-    return tile.live ? `<ul class="tiles goods">${l.map(i => `<li><div class="pic">${itemPic(i) ? `<img src="${esc(itemPic(i))}" alt="" loading="lazy" width="96" height="96">` : '이미지 없음'}</div><p class="nm">${esc(itemKo(i))}</p><p class="small dim">${price(i).join('<br>')}</p></li>`).join('')}</ul>` : `<ul class="info two">${l.map(i => row(pic(itemPic(i)), esc(itemKo(i)), [price(i).join(', ')])).join('')}</ul>`; };
+    return tile.live ? `<ul class="tiles goods">${l.map(i => `<li><div class="pic">${itemPic(i) ? `<img src="${esc(itemPic(i))}" alt="" loading="lazy" width="96" height="96">` : '이미지 없음'}</div><p class="nm">${itB(itPath(i), esc(itemKo(i)))}</p><p class="small dim">${price(i).join('<br>')}</p></li>`).join('')}</ul>` : `<ul class="info two">${l.map(i => row(pic(itemPic(i)), itB(itPath(i), esc(itemKo(i))), [price(i).join(', ')])).join('')}</ul>`; };
   const who = (k, name, lines, until) => `<ul class="info">${row(pic(iconOf('t', k), 'who1'), name, lines, until)}</ul>`;
   const page = {
     now: () => `<section class="panel"><h2>얼럿</h2>${al.length ? list(al.map(a => row(firstPic(a.reward), rewardKo(a.reward) || '보상 정보 없음', [alertAt(a)], untilBox(a.to, '남음'))), 'two') : none('지금은 얼럿이 없습니다.')}</section><section class="panel"><h2>침공</h2>${inv.length ? `<ul class="info two wars">${inv.map(war).join('')}</ul>` : none('지금은 침공이 없습니다.')}</section>`,
     trade: () => {
       const visits = live.baro.filter(b => b.to > now), v = live.varzia, dv = live.darvo.filter(d => isOn(d, now));
       const baro = visits.map((b, n) => { const here = isOn(b, now); return fold('l-baro' + (n || ''), 'panel', '바로 키티어', here ? '지금 와 있음' : '', who('baro', esc(nodeKo(b.at)), [dateKo(b.from), `~ ${dateKo(b.to)}`], untilBox(here ? b.to : b.from, here ? '뒤 떠남' : '뒤 도착')) + (here ? b.items.length ? goods(b.items, '두캇', '크레딧') : none('상품 목록이 아직 올라오지 않았습니다.') : '')); }).join('') || fold('l-baro', 'panel', '바로 키티어', '', none('다음 방문 정보가 아직 없습니다.'));
-      const darvo = `<section class="panel"><h2>다르보 할인</h2>${dv.length ? `<ul class="info">${dv.map(d => row(pic(itemPic(d) || iconOf('t', 'darvo')), esc(itemKo(d)), [`플래티넘 ${fmt(d.now)} (정가 ${fmt(d.was)}, ${d.off}% 할인)`, d.sold < d.all ? `${fmt(d.all - d.sold)}개 남음` : '다 팔림'], untilBox(d.to, '뒤 바뀜'), d.sold < d.all ? '' : 'end')).join('')}</ul>` : none('지금은 할인이 없습니다.')}</section>`;
-      const teshin = `<section class="panel"><h2>테신, 이번 주 보상</h2>${isOn(live.teshin, now) && live.teshin.en ? who('teshin', esc(STEEL[live.teshin.en] || live.teshin.en), [`스틸 에센스 ${live.teshin.cost}`], untilBox(live.teshin.to, '뒤 바뀜')) : none('정보가 없습니다.')}</section>`;
+      const darvo = `<section class="panel"><h2>다르보 할인</h2>${dv.length ? `<ul class="info">${dv.map(d => row(pic(itemPic(d) || iconOf('t', 'darvo')), itB(itPath(d), esc(itemKo(d))), [`플래티넘 ${fmt(d.now)} (정가 ${fmt(d.was)}, ${d.off}% 할인)`, d.sold < d.all ? `${fmt(d.all - d.sold)}개 남음` : '다 팔림'], untilBox(d.to, '뒤 바뀜'), d.sold < d.all ? '' : 'end')).join('')}</ul>` : none('지금은 할인이 없습니다.')}</section>`;
+      const teshin = `<section class="panel"><h2>테신, 이번 주 보상</h2>${isOn(live.teshin, now) && live.teshin.en ? who('teshin', itB('e:' + live.teshin.en, esc(STEEL[live.teshin.en] || live.teshin.en)), [`스틸 에센스 ${live.teshin.cost}`], untilBox(live.teshin.to, '뒤 바뀜')) : none('정보가 없습니다.')}</section>`;
       return `${baro}<div class="cols">${darvo}${teshin}</div>${isOn(v, now) ? fold('l-varzia', 'panel', '바르지아', `상품 ${v.items.length}개`, who('varzia', esc(nodeKo(v.at).replace("Maroo's Bazaar", '마루의 암시장')), [], untilBox(v.to, '뒤 바뀜')) + goods(v.items, '리갈 아야', '아야')) : ''}`; },
     fissure: () => { const l = live.fissures.filter(f => f.mode === fisMode && isOn(f, now)).sort((a, b) => a.no - b.no || a.to - b.to);
       return `<section class="panel"><h2 class="sr">보이드 균열</h2><div class="join" role="group" aria-label="균열 종류">${[['normal', '일반'], ['hard', '강철의 길'], ['storm', '레일잭']].map(([k, t]) => `<button data-act="fis" data-i="${k}" aria-pressed="${fisMode === k}" class="${fisMode === k ? 'main' : ''}">${t}</button>`).join('')}</div>${l.length ? list(l.map(f => row(pic(iconOf('t', f.tier)), `${esc(TIER[f.tier] || f.tier)} · ${esc(typeKo(f.type))}`, [esc(nodeKo(f.node))], untilBox(f.to, '남음'))), 'two') : none('지금은 없습니다.')}</section>`; },

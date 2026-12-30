@@ -340,3 +340,17 @@ list['gear.js'] = list['frames.js'] = { source: `npm:warframe-public-export-plus
 for (const [k, t] of [['frames.js', out], ['gear.js', gOut]]) list[k] = { sha256: sum('sha256', t, 'hex'), ...list[k] };
 fs.writeFileSync(f, '{\n' + Object.entries(list).map(([k, v]) => `${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n') + '\n}\n');
 console.log('워프레임', frames.length, '재료', frameLen, '크기', out.length, gOut.length);
+/* ---------- 상세 정보(info.mjs)가 쓸 드롭 위치. 셋째 인자로 준 파일에 남긴다 ---------- */
+if (process.argv[4]) {
+  const was = soft.size, where = {};
+  for (const n of Object.keys(drops)) { const l = dropLines(n, 1); if (l.length) where[n] = l; }
+  for (const n of Object.keys(relics)) { const l = relicLines(n); if (l.length) where[n] = [...(where[n] || []), ...l]; }
+  for (const m of J.modLocations) { // 모드는 어느 적에게서 몇 %인지
+    const l = m.enemies.map(e => [enemyKo[e.enemyName.toLowerCase()] || e.enemyName, e.chance * e.enemyModDropChance / 100]).sort((a, b) => b[1] - a[1]), by = new Map(); for (const [n, c] of l) if (!by.has(n)) by.set(n, c);
+    (where[m.modName] ??= []).unshift(['적 처치', '', '', [...by].slice(0, 8).map(([n, c]) => [n, +c.toFixed(c < .1 ? 3 : 2)]), Math.max(0, by.size - 8)]);
+  }
+  for (const i of J.sortieRewards) (where[i.itemName] ??= []).push(['출격 보상', '', +i.chance.toFixed(2) + '%']);
+  for (const r of J.resourceByAvatar) for (const i of r.items) { if (i.chance == null) continue; const w = where[i.item] ??= []; let x = w.find(x => x[0] === '적 처치' && x[3]); if (!x) w.push(x = ['적 처치', '', '', [], 0]); const n = enemyKo[r.source.toLowerCase()] || r.source; if (!x[3].some(e => e[0] === n)) x[3].push([n, +i.chance.toFixed(2)]); }
+  for (const l of Object.values(where)) for (const x of l) if (x[3] && x[3].length > 8) { x[3].sort((a, b) => b[1] - a[1]); x[4] += x[3].length - 8; x[3].length = 8; }
+  fs.writeFileSync(process.argv[4], JSON.stringify(where)); console.log('드롭 위치', Object.keys(where).length, '새로 모르는 곳', [...soft].slice(was).join(', '));
+}

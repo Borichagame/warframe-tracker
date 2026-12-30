@@ -21,7 +21,7 @@ const shHours = n => n % 168 === 0 ? (n === 168 ? '한 주' : n / 168 + '주') :
 const shSpan = h => h === 1 ? '돌아가며 나옴' : `돌아가며 나옴, ${h[0] === h[1] ? shHours(h[0]) : `${h[0]}~${h[1]}시간`} 동안`;
 const shPrice = x => [...x[4].map(([c, a, b]) => `<span${!b && shCur(c)[2] !== 'credits' && shInv(c) >= a ? ' class="ok"' : ''}>${esc(shCur(c)[1])} ${fmt(a)}${b ? '~' + fmt(b) : ''}</span>`), ...(x[5] ? [`<span>아래 재료 중 ${x[5]}가지</span>`] : [])].join(' + ');
 const shThing = x => shPic(/^[\d,]+ Credits\b/i.test(x[0]) ? 'credits' : x[2]) || (x[0] === 'Riven Mod' ? iconOf('t', 'palladino') : ''); // 그림이 따로 없는 크레딧과 리벤
-const shName = x => esc(x[1]) + (x[3] > 1 ? ` <span class="num">×${fmt(x[3])}</span>` : '');
+const shName = x => itB(/^[\d,]+ Credits\b/i.test(x[0]) ? '' : x[2] && x[2] !== 'credits' ? 'k:' + x[2] : 'e:' + x[0], esc(x[1])) + (x[3] > 1 ? ` <span class="num">×${fmt(x[3])}</span>` : '');
 function shItem(s, x) {
   const k = esc(shKey(s, x)), own = shHas(s, x), box = `<input type="checkbox" data-shop="${k}" ${own ? 'checked' : ''} aria-label="${esc(x[1])} 보유">`, lim = x[7] ? `<small class="dim">${x[7]}번까지</small>` : '';
   if (tile.shop) return `<li class="${own ? 'own' : ''}">${shImg(shThing(x))}<label class="tick">${box}</label><p class="nm">${shName(x)}</p><p class="small shp">${shPrice(x)} ${lim}</p></li>`;
@@ -34,10 +34,10 @@ function shItems(s, l) {
 }
 function shMoney(s) { // 재화: 얻는 곳, 가진 수량, 아직 없는 물건을 모두 살 때 드는 양
   const need = {}; for (const x of shAll(s)) if (!shHas(s, x)) for (const [c, a, b] of x[4]) if (!b) need[c] = (need[c] || 0) + a;
-  const l = shUses(s).map(i => { const [en, ko, k, at] = shCur(i), n = need[i]; return `<li><div class="pic"><img src="${esc(shPic(k))}" alt="" loading="lazy" width="96" height="96"></div><p class="nm">${esc(ko)}</p><p class="where${at ? '' : ' dim'}">${esc(at || '얻는 곳을 확인하지 못함')}</p>${k === 'credits' ? '' : `<div class="qty"><input type="number" min="0" value="${shInv(i)}" data-inv="${esc(en)}" aria-label="${esc(ko)} 보유 수량" inputmode="numeric"></div>`}${n ? `<p class="small dim">모두 사려면 ${fmt(n)}</p>` : ''}</li>`; });
+  const l = shUses(s).map(i => { const [en, ko, k, at] = shCur(i), n = need[i]; return `<li><div class="pic"><img src="${esc(shPic(k))}" alt="" loading="lazy" width="96" height="96"></div><p class="nm">${itB(k === 'credits' ? '' : k ? 'k:' + k : 'e:' + en, esc(ko))}</p><p class="where${at ? '' : ' dim'}">${esc(at || '얻는 곳을 확인하지 못함')}</p>${k === 'credits' ? '' : `<div class="qty"><input type="number" min="0" value="${shInv(i)}" data-inv="${esc(en)}" aria-label="${esc(ko)} 보유 수량" inputmode="numeric"></div>`}${n ? `<p class="small dim">모두 사려면 ${fmt(n)}</p>` : ''}</li>`; });
   return l.length ? fold(l.length > 6 ? 'sh-tags' : 'sh-cur', 'panel', '재화 얻는 곳', l.length > 1 ? `${l.length}가지` : '', `<ul class="tiles mats">${l.join('')}</ul>`) : '';
 }
-const shPool = g => g.r ? `<details class="mi" data-shr><summary><span>값으로 받는 재료 ${g.r.length}가지와 얻는 곳</span></summary><ul class="shr">${g.r.map(([c, a, b]) => { const m = shCur(c); return `<li>${shImg(shPic(m[2]), 40)}<div><b>${esc(m[1])}</b> <span class="num">${fmt(a)}${b > a ? '~' + fmt(b) : ''}</span><small>${esc(m[3] || '얻는 곳을 확인하지 못함')}</small></div></li>`; }).join('')}</ul></details>` : '';
+const shPool = g => g.r ? `<details class="mi" data-shr><summary><span>값으로 받는 재료 ${g.r.length}가지와 얻는 곳</span></summary><ul class="shr">${g.r.map(([c, a, b]) => { const m = shCur(c); return `<li>${shImg(shPic(m[2]), 40)}<div><b>${itB(m[2] ? 'k:' + m[2] : 'e:' + m[0], esc(m[1]))}</b> <span class="num">${fmt(a)}${b > a ? '~' + fmt(b) : ''}</span><small>${esc(m[3] || '얻는 곳을 확인하지 못함')}</small></div></li>`; }).join('')}</ul></details>` : '';
 function shopDetail(w) {
   const s = w[0], all = shAll(s), few = shUses(s).length <= 6, own = all.filter(x => shHas(s, x)).length;
   let h = `<div class="wfbar"><div><h2 id="wfname">${esc(s.ko)}</h2><p class="st">${all.length ? `<small class="${own === all.length ? 'ok' : 'dim'}">보유 ${own}/${all.length}</small>` : ''}</p></div><button class="x" data-act="wfclose" aria-label="닫기">×</button></div><p class="shat">${s.at ? esc(s.at) : ''}${s.need ? `<span class="dim">${s.at ? ', ' : ''}${esc(s.area === SHEVENT ? s.need + ' 기간에만' : s.need)}</span>` : ''}</p>`;
@@ -45,6 +45,13 @@ function shopDetail(w) {
   h += `<div class="row sp shv"><label class="chk"><input type="checkbox" id="shleft" ${shopLeft ? 'checked' : ''}> 없는 것만</label>${viewBtns('shop')}</div>`;
   const items = s.g.map((g, n) => { const l = shopLeft ? g.i.filter(x => !shHas(s, x)) : g.i; return fold(`sh-${s.en}-${n}`, 'panel', g.t || '살 수 있는 물건', `보유 ${g.i.filter(x => shHas(s, x)).length}/${g.i.length}`, (l.length ? shItems(s, l) : '<p class="dim">남은 물건이 없습니다.</p>') + shPool(g)); }).join('');
   return h + (few ? shMoney(s) + items : items + shMoney(s));
+}
+// 찾은 물건 한 줄: 누가 어디서 파는지, 값은 얼마이고 그 재화는 어디서 얻는지
+function shHit(s, x, url) {
+  const at = new Map(); for (const [c] of x[4]) { const m = shCur(c), k = m[3] || '얻는 곳을 확인하지 못함'; at.set(k, [...at.get(k) || [], m[1]]); }
+  const from = [...at].map(([k, l]) => `<span><b>${esc(l.length > 2 ? `${l[0]} 등 ${l.length}가지` : l.join(', '))}</b> ${esc(k)}</span>`);
+  const need = s.area === SHEVENT ? s.need + ' 기간에만' : s.need;
+  return `<li>${shImg(shThing(x), 72)}<div><b class="nm">${shName(x)}</b><dl><dt>파는 곳</dt><dd><a href="${url}" data-wfgo aria-haspopup="dialog">${esc(s.ko)}</a>${s.at ? `, ${esc(s.at)}` : ''}${need ? `<small>${esc(need)}</small>` : ''}${x[6] ? `<small>${shSpan(x[6])}</small>` : ''}</dd><dt>값</dt><dd class="shp">${shPrice(x).replace('아래 재료 중', '무작위 재료')}</dd>${from.length ? `<dt>얻는 곳</dt><dd class="from">${from.join('')}</dd>` : ''}</dl>${x[5] ? shPool(s.g.find(g => g.i.includes(x))) : ''}</div></li>`;
 }
 const SHEVENT = '행사 때만 여는 상점', SHMAX = 60;
 function shopRows() {
@@ -54,7 +61,7 @@ function shopRows() {
   if (!q) return [...new Set(l.map(s => s.area))].map(a => { const m = l.filter(s => s.area === a); return `<h2 class="wfk">${esc(a)} <span class="num dim">${m.length}</span></h2>${list(m)}`; }).join('');
   const shops = l.filter(s => [s.ko, s.at, s.need, ...shUses(s).map(i => shCur(i)[1] + ' ' + shCur(i)[0])].join(' ').toLowerCase().includes(q)), hits = l.flatMap(s => shAll(s).filter(x => (x[1] + ' ' + x[0]).toLowerCase().includes(q)).map(x => [s, x]));
   return (shops.length ? `<h2 class="wfk">상점 <span class="num dim">${shops.length}</span></h2>${list(shops)}` : '')
-    + (hits.length ? `<h2 class="wfk">물건 <span class="num dim">${hits.length}</span></h2><ul class="shq">${hits.slice(0, SHMAX).map(([s, x]) => `<li>${shImg(shThing(x), 56)}<div><b>${shName(x)}</b><small class="shp">${shPrice(x).replace('아래 재료', '재료')}</small></div><a href="${url(s)}" data-wfgo aria-haspopup="dialog">${esc(s.ko)}${s.area === SHEVENT ? ` <small>${esc(s.need)}</small>` : ''}</a></li>`).join('')}</ul>${hits.length > SHMAX ? `<p class="dim">${hits.length - SHMAX}개 더 있습니다. 이름을 더 적어 보세요.</p>` : ''}` : '')
+    + (hits.length ? `<h2 class="wfk">물건 <span class="num dim">${hits.length}</span></h2><ul class="shq">${hits.slice(0, SHMAX).map(([s, x]) => shHit(s, x, url(s))).join('')}</ul>${hits.length > SHMAX ? `<p class="dim">${hits.length - SHMAX}개 더 있습니다. 이름을 더 적어 보세요.</p>` : ''}` : '')
     || '<p class="dim">맞는 상점이나 물건이 없습니다.</p>';
 }
 function shops() {
