@@ -67,7 +67,7 @@ function itWhere(o, names, key, ref) { // 상인, 신디케이트, 드롭 순서
   if (window.WF_SHOPS) for (const s of window.WF_SHOPS.s) for (const x of shAll(s)) if (names.has(x[0].toLowerCase()) || names.has(x[0].toLowerCase().replace(/ blueprint$/, ''))) { const p = shPrice(x), k = s.en + p; if (seen.has(k)) continue; seen.add(k); l.push(`<li><b>${go('#/shop/' + s.en, s.ko)}</b> <span class="shp">${p.replace('아래 재료 중', '무작위 재료')}</span>${s.at || s.need ? `<small>${esc([s.at, s.area === SHEVENT ? s.need + ' 기간에만' : s.need].filter(Boolean).join(', '))}</small>` : ''}${plChips(s.at, pl)}</li>`); }
   const mat = MAT[o?.e]; if (mat) l.push(`<li>${plOnly(mat[1]) ? '' : `<b>${esc(mat[1])}</b>`}${plChips(mat[1] + ' ' + mat[2].join(' '), pl)}<ul class="how">${mat[2].map(t => `<li>${esc(t)}</li>`).join('')}</ul></li>`); else if (o?.h) l.push(`<li>${esc(o.h)}${plChips(o.h, pl)}</li>`);
   const w = o && o.w !== undefined ? INFO.w[o.w] : [], foe = w.filter(x => x[3]), rest = w.filter(x => !x[3]);
-  for (const x of foe) l.push(`<li><b>적 처치</b><p class="rels">${x[3].map(([n, c]) => `<span class="rel">${esc(n)} <small class="rate">${c}%</small></span>`).join('')}${x[4] ? `<span class="rel dim">외 ${x[4]}종</span>` : ''}</p></li>`);
+  for (const x of foe) l.push(`<li><b>적 처치</b><p class="rels">${x[3].map(([n, c]) => `<span class="rel">${esc(n)} <small class="rate">${c}%</small></span>`).join('')}${x[4] ? `<span class="rel dim">외 ${x[4]}종</span>` : ''}</p>${plBoss(x[3].map(e => e[0]))}</li>`);
   return l.join('') + wfSrcs(rest, pl);
 }
 function itDraw() {

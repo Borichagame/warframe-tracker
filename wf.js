@@ -73,7 +73,7 @@ const plNames = () => [...Object.keys(PLP()), '포르낙스'].sort((a, b) => b.l
 const plOf = n => PLP()[n] || PLP()[n.replace(/ 프록시마$/, '')]; // 프록시마는 그 행성의 사진
 let plRx = null;
 function plSplit(t) { // "금성 V Prime, Malva / 화성 War" 처럼 행성으로 시작하는 목록만. 아니면 null
-  if (!window.WF_PLACES || !t || /[.] |의 |에서 /.test(t)) return null;
+  if (!window.WF_PLACES || !t || /[.] |(?<!사야|스코리아|쿠바|로스)의 |에서 /.test(t)) return null;
   plRx ??= new RegExp(`^(${plNames().filter(n => !/프록시마/.test(n)).join('|')}|베일)( 프록시마)?(?: \\(타우\\))?(?: (.+))?$`);
   const out = []; for (const x of t.split(/ \/ |, /)) { const m = plRx.exec(x); if (m) { const n = m[1] + (m[2] || ''), was = out.find(o => o[0] === n); was ? m[3] && was[1].push(m[3]) : out.push([n, m[3] ? [m[3]] : []]); } else if (out.length) out.at(-1)[1].push(x); else return null; }
   return out;
@@ -86,7 +86,7 @@ function plFind(t) { // 글 안에 나오는 장소와 행성: [이름, 있는 �
   return out.sort((a, b) => at(a) - at(b));
 }
 const plCard = ([n, at, img], photo = !Object.values(PLP()).includes(img)) => `<li class="${photo ? 'ph' : ''}">${img ? `<img src="${esc(plImg(img))}" alt="" loading="lazy" width="${photo ? 96 : 44}" height="${photo ? 64 : 44}">` : ''}<span><b>${esc(n)}</b>${at ? `<small>${esc(at)}</small>` : ''}</span></li>`;
-const plChips = (t, seen) => { const l = plFind(t).filter(p => !seen?.has(p[0])); l.forEach(p => seen?.add(p[0])); return l.length ? `<ul class="plc">${l.map(p => plCard(p)).join('')}</ul>` : ''; };
+const plChips = (t, seen) => { const nd = plNode(t), has = p => nd.rows.some(r => r[0].replace(/ 프록시마$/, '') === p[0].replace(/ 프록시마$/, '') || (r[0] === p[1] && Object.values(PLP()).includes(p[2]))), l = plFind(t).filter(p => !seen?.has(p[0]) && !has(p)); l.forEach(p => seen?.add(p[0])); return (l.length ? `<ul class="plc">${l.map(p => plCard(p)).join('')}</ul>` : '') + plNodes(nd); };
 const plOnly = t => t.split(' · ').every(x => PLP()[x]); // 행성 이름뿐이면 사진 옆 이름으로 충분하다
 const PLMAX = 6;
 function plRows(l) { // 행성마다 한 칸: 사진, 행성 이름, 노드
@@ -94,10 +94,28 @@ function plRows(l) { // 행성마다 한 칸: 사진, 행성 이름, 노드
   return `<ul class="plc">${l.slice(0, l.length - more.length).map(li).join('')}</ul>${more.length ? `<details class="mi" data-shr><summary><span>다른 행성 ${more.length}곳 더 보기</span></summary><ul class="plc">${more.map(li).join('')}</ul></details>` : ''}`;
 }
 function wfWhere(s, seen) { // 출처 한 줄의 위치
-  const l = s[0] === '적 처치' ? null : plSplit(s[1]); if (l) return plRows(l);
+  const l = s[0] === '적 처치' ? null : plSplit(s[1]); if (l) { const nd = plNode(s[0] + ' ' + s[1]); return plNodes({ rows: l.some(x => x[1].length) ? l : nd.rows.length ? nd.rows : l, note: nd.note }); }
   const syn = s[3] && SYN[s[3]], text = syn ? '' : s[1];
-  return (text ? `<small>${esc(text)}</small>` : syn && s[1] ? `<small>${esc(s[1])}</small>` : '') + (syn ? plSyn(syn, seen) : s[0] === '적 처치' ? '' : plChips(s[0] + ' ' + s[1], seen));
+  return (text ? `<small>${esc(text)}</small>` : syn && s[1] ? `<small>${esc(s[1])}</small>` : '') + (syn ? plSyn(syn, seen) : s[0] === '적 처치' ? plBoss((s[1] || '').split(', ')) : plChips(s[0] + ' ' + s[1], seen));
 }
+// 미션 이름만 있는 글을 노드로 바꾼다: { rows, note }. 표는 places.js의 n
+function plNode(t) {
+  const rows = [], note = []; if (!window.WF_PLACES || !t) return { rows, note };
+  for (const [rx, l, more, only] of window.WF_PLACES.n) if (new RegExp(rx).test(t)) {
+    if (more) note.push(more);
+    const near = only ? l.filter(x => t.includes(x[0].replace(/ 프록시마$/, ''))) : [];
+    for (const [p, n] of near.length ? near : l) { const was = rows.find(r => r[0] === p); was ? was[1].push(...n.filter(x => !was[1].includes(x))) : rows.push([p, [...n]]); }
+  }
+  return { rows, note };
+}
+const plNodes = ({ rows, note }) => note.map(n => `<small>${esc(n)}</small>`).join('') + (rows.length ? plRows(rows) : '');
+const plBoss = names => { const l = names.filter(n => window.WF_PLACES?.b[n]).map(n => [n, ...window.WF_PLACES.b[n]]), m = new Map(); for (const [n, p, nd] of l) m.set(p + nd, m.get(p + nd) || [p, nd, n]); return m.size ? `<ul class="plc">${[...m.values()].map(([p, nd, n]) => plCard([p, nd.includes(n) ? nd : `${nd} (${n})`, plOf(p)])).join('')}</ul>` : ''; };
+// 타일 안에서는 좁으니 사진 없이 글로. 노드가 많으면 접어 둔다
+const plTile = (at, en) => {
+  if (!at) return '<p class="where dim">얻는 곳을 확인하지 못함</p>';
+  const best = MAT[en]?.[2].map(t => /\((추천: .*)\)$/.exec(t)?.[1] || /^추천: .*$/.exec(t)?.[0]).find(Boolean), { rows } = plNode(at), l = (best ? `<small class="at">${esc(best)}</small>` : '') + rows.map(([p, n]) => `<small class="at"><b>${esc(p)}</b> ${esc(n.join(', '))}</small>`).join('');
+  return `<p class="where">${esc(at.replace(/^.* 발굴 미션$/, '발굴 미션'))}</p>${rows.flatMap(r => r[1]).length > 6 ? `<details class="mi" data-shr><summary><span>노드 보기</span></summary>${l}</details>` : l}`;
+};
 const plSynAt = s => { const c = plFind(s.planet === '아무 릴레이' ? s.spot : s.place).filter(p => !PLP()[p[0]]).slice(0, 1); return c.length ? c : plFind(s.planet).slice(0, 1); };
 const plSyn = (s, seen) => { const at = [s.planet, s.place.replace(/ \([A-Z][^)]*\)/, ''), s.spot].join(', '), l = plSynAt(s); return `<small>${esc(at)}</small>${l.filter(p => !seen?.has(p[0])).length ? `<ul class="plc">${l.map(p => { seen?.add(p[0]); return plCard(p); }).join('')}</ul>` : ''}`; };
 function wfSrc(s, seen) {
@@ -119,7 +137,7 @@ function wfSum(g, f) { // 아직 만들지 않은 것만 더한다
   wfParts(f).forEach((p, i) => { if (!p.t || (i && r.k >> i & 1)) return; const x = p.q || 1; cr += p.c * x; for (const [m, n] of p.m) sum.set(m, (sum.get(m) || 0) + n * x); });
   if (!sum.size) return '';
   const l = [...sum].map(([i, need]) => { const [en, ko, k, where] = wfMat(g, i), have = Object.hasOwn(state.inv, en) ? state.inv[en] : 0; return { en, ko, k, where, need, have, left: Math.max(0, need - have) }; }).sort((a, b) => !a.left - !b.left);
-  const body = `<ul class="tiles mats">${l.map(x => `<li><div class="pic"><img src="${esc(iconOf('m', x.k))}" alt="" loading="lazy" width="96" height="96"></div><p class="nm">${itB('k:' + x.k, esc(x.ko))}</p><p class="where${x.where ? '' : ' dim'}">${esc(x.where || '얻는 곳을 확인하지 못함')}</p><div class="qty"><input type="number" min="0" value="${x.have}" data-inv="${esc(x.en)}" aria-label="${esc(x.ko)} 보유 수량" inputmode="numeric"><span class="num">/ ${fmt(x.need)}</span></div><p class="small ${x.left ? 'bad' : 'ok'}">${x.left ? fmt(x.left) + ' 부족' : '충분'}</p></li>`).join('')}</ul>`;
+  const body = `<ul class="tiles mats">${l.map(x => `<li><div class="pic"><img src="${esc(iconOf('m', x.k))}" alt="" loading="lazy" width="96" height="96"></div><p class="nm">${itB('k:' + x.k, esc(x.ko))}</p>${plTile(x.where, x.en)}<div class="qty"><input type="number" min="0" value="${x.have}" data-inv="${esc(x.en)}" aria-label="${esc(x.ko)} 보유 수량" inputmode="numeric"><span class="num">/ ${fmt(x.need)}</span></div><p class="small ${x.left ? 'bad' : 'ok'}">${x.left ? fmt(x.left) + ' 부족' : '충분'}</p></li>`).join('')}</ul>`;
   return fold('wf-mat', 'panel', '남은 재료', `${l.filter(x => !x.left).length}/${l.length} 모음, 크레딧 ${fmt(cr)}`, body);
 }
 const wfBar = (name, g) => `<div class="wfbar"><div><h2 id="wfname">${esc(name)}</h2><p class="st">${wfLine(g).join(' ')}</p></div><button class="x" data-act="wfclose" aria-label="닫기">×</button></div>`;
