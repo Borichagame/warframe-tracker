@@ -34,7 +34,8 @@ function normalize(raw) {
   for (const k of [FACTION, ...D.syn.map(s => s.id)]) st.daily[k] = int(obj(raw.daily)[k], 0, 1e6);
   for (const [k, v] of Object.entries(obj(raw.inv))) if ((k in D.items || INVKEY.test(k)) && v > 0) st.inv[k] = int(v, 0, 1e9);
   const keys = new Set(D.syn.flatMap(s => s.offers.map(o => offKey(s, o))));
-  for (const k of Object.keys(obj(raw.own))) if (keys.has(k)) st.own[k] = 1;
+  const old = k => k.split('|').filter((_, i) => i !== 2).join('|').toLowerCase(), now = new Map([...keys].map(k => [old(k), k])); // 값이 고쳐진 보상도 보유 표시를 이어받는다
+  for (const k of Object.keys(obj(raw.own))) { const n = keys.has(k) ? k : now.get(old(k)); if (n) st.own[n] = 1; }
   st.todo = normalizeTodo(raw.todo);
   st.wf = normalizeWf(raw.wf);
   st.shop = normalizeShop(raw.shop);

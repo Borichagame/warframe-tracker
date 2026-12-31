@@ -78,7 +78,9 @@ OWN = dict(sortie=P + 'Episodes/Hardcore/Sortie.png', nwday=P + 'Player/NoraNigh
   natahgasa=S + 'Resources/CraftingComponents/OmegaForma.png', catulast=S + 'Currency/Aya.png', kuvashop=S + 'Resources/EntropicKuva.png', kdrive=S + 'Hoverboard/Scrawl/HoverboardStickerA.png', ticker=P + 'Player/StarDaysTicker2023512.png',
   otak=P + 'Player/Xmas20Otak.png', grandmother=P + 'Player/Xmas20GMother.png', son=P + 'Player/Xmas20Son.png', father=P + 'Player/Xmas20Father.png', loid=S + 'ShipDecos/Posters/LoidPortrait.png', hunhow=S + 'Resources/Quests/HunhowTrinket.png',
   eleanor=P + 'Player/EleanorAccoladeGlyph.png', ordis=P + 'Player/ConqueraOrdisGlyph.png', littleduck=P + 'Player/CommunityLittleDuckGraffitiGlyph.png', business=P + 'Syndicates/FactionSigilBusiness.png', koumei=P + 'Player/KoumeiAvatarBright.png',
-  zorba=S + 'Cosmetics/Syandanas/ZorbaScarf.png', melica=S + 'Captura/Zariman/ZarMelicaLab.png')
+  zorba=S + 'Cosmetics/Syandanas/ZorbaScarf.png', melica=S + 'Captura/Zariman/ZarMelicaLab.png',
+  hailuk=S + 'ShipDecos/Bobbleheads/BobbleheadOstHaiLuk.png', hok=S + 'ShipDecos/Bobbleheads/BobbleheadOstHok.png', cavalero=P + 'Player/CommunityCavaleroGraffitiGlyph.png', daughter=P + 'Player/Xmas20Daughter.png',
+  aoi=P + 'Player/AoiPixelGlyph.png', quincy=P + 'Player/QuincyPixelGlyph.png', flare=P + 'Player/FlarePixelGlyph.png', minerva=P + 'Player/MinervaPixelGlyph.png', velimir=P + 'Player/VelimirPixelGlyph.png', kayaface=P + 'Player/KayaPixelGlyph.png')
 for n, ic in OWN.items():
     if find(ic): own[n] = find(ic)
     else: print('이미지 없음:', n, [k for k in I if 'redit' in k and 'contentHash' in I[k]][:12] if n == 'credits' else ic)
