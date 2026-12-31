@@ -484,3 +484,4 @@ html:has(#itpop[open]){overflow:hidden;scrollbar-gutter:stable}
 @media(max-width:560px) and (min-width:360px){.plc:not(:has(.ph)){grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}.plc:not(:has(.ph)) li{gap:8px}}
 td .plc,td .plc:has(.ph){display:flex;flex-wrap:wrap;gap:6px 14px}td .plc li{gap:6px}td .plc img{width:28px;height:28px}td .plc .ph img{width:72px;height:48px}
 .tiles .where~.at,.tiles .mi .at{margin-top:3px}.tiles .at b{color:var(--text)}
+.eta{margin-top:2px}.eta caption{text-align:left;font-weight:600;padding-bottom:4px}.eta caption small{font-size:13px;font-weight:400;color:var(--dim)}.eta tbody th{padding:8px 8px 8px 0;font-size:15px;color:var(--text);white-space:normal;border-color:#2a2c2e}.eta td{padding-block:8px}.eta tr:last-child>*{border-bottom:0}

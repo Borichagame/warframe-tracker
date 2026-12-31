@@ -112,11 +112,18 @@ function rankUp(s) {
     if (n.join) x.joined = true; else { x.rank = n.to; x.standing = 0; }
   }, `${nm(s)}: ${n.label} 완료`);
 }
-function daysToMax(s) {
-  const x = state.syn[s.id]; if (s.mode || x.rank < 0) return null;
+/** 하루 한도를 매일 채울 때 남은 등급마다 며칠 뒤인지. 오늘 남은 한도부터 쓴다. [등급(null이면 가득), 남은 평판, 날수] */
+function daysTo(s) {
+  const x = state.syn[s.id]; if (s.mode || x.rank < 0) return [];
+  const out = [], put = r => out.push([r, need, need <= 0 ? -1 : Math.ceil(Math.max(0, need - left(s)) / cap())]);
   let need = range(s, x)[1] - x.standing;
-  for (let r = x.rank + 1; r <= maxRank(s) && !s.cap; r++) need += D.max[r];
-  return { need, days: Math.ceil(need / cap()) };
+  if (!s.cap) for (const r of s.ranks.filter(r => r.r > x.rank)) { put(r); need += D.max[r.r]; }
+  put(null); return out;
+}
+const dayAt = n => new Date(Date.parse(dayKey() + 'T00:00:00Z') + n * 864e5).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' });
+function etaTable(s) {
+  const l = daysTo(s); if (!l.length) return '';
+  return `<table class="eta"><caption>하루 한도를 매일 채우면${s.cat === 'faction' ? ' <small>한도를 모두 이곳에 쓸 때</small>' : ''}</caption><thead><tr><th>등급</th><th class="r">남은 평판</th><th class="r">걸리는 시간</th></tr></thead><tbody>${l.map(([r, need, d]) => `<tr><th scope="row">${r ? `${r.r} ${esc(r.ko || r.en)}` : '평판 가득'}</th><td class="r num">${fmt(Math.max(0, need))}</td><td class="r">${d < 0 ? `<b class="ok">${r ? '지금 승급 가능' : '다 채움'}</b>` : d ? `<b>${d}일 뒤</b> <span class="dim">${dayAt(d)}</span>` : '<b>오늘</b>'}</td></tr>`).join('')}</tbody></table>`;
 }
 
 /* ---------- 접기 상태 (기록과 따로 저장, 백업에는 넣지 않음) ---------- */
@@ -245,7 +252,7 @@ const money = m => m ? `${esc(curName(m[1]))} ${fmt(m[0])}` : '';
 const rankNeed = r => { const t = [money(r.money), r.r > 0 ? `평판 ${fmt(D.max[r.r - 1])}` : ''].filter(Boolean).join(', ');
   return (r.items.length ? `<ul class="plain">${r.items.map(i => `<li>${itB('e:' + i[0], esc(itemName(i[0])))} <b class="num">${fmt(i[1])}</b>${MAT[i[0]] ? `<span class="at">${esc(MAT[i[0]][1])}</span>` : ''}</li>`).join('')}</ul>` : '') + (t || (r.items.length ? '' : '없음')); };
 function detail(s) {
-  const x = state.syn[s.id], n = next(s), [lo, hi] = range(s, x), dm = daysToMax(s);
+  const x = state.syn[s.id], n = next(s), [lo, hi] = range(s, x);
   let h = `<div class="wfbar"><div><h2 id="wfname">${esc(nm(s))}</h2>${s.ko ? `<small class="dim">${esc(s.en)}</small>` : ''}</div><button class="link" data-act="${active(s) ? 'off' : 'on'}" data-id="${s.id}">${active(s) ? '진행 중에서 빼기' : '진행 중에 추가'}</button><button class="x" data-act="wfclose" aria-label="닫기">×</button></div><section class="hero" style="${colors(s)}">${face(s, true)}<div class="txt"><dl><dt>NPC</dt><dd><b>${esc(s.npc)}</b>${s.npcEn !== s.npc ? ` (${esc(s.npcEn)})` : ''}, ${esc(s.role)}</dd>${s.planet === RELAY ? `<dt>지역</dt><dd>${RELAY}</dd><dt>위치</dt><dd>${esc(s.place)}, ${esc(s.spot)}</dd>` : `<dt>행성</dt><dd>${esc(s.planet)}</dd><dt>지역</dt><dd>${esc(s.place)}</dd><dt>위치</dt><dd>${esc(s.spot)}</dd>`}${s.where ? `<dt>이용 가능</dt><dd>${esc(s.where)}</dd>` : ''}${s.quest ? `<dt>조건</dt><dd>${esc(s.quest)}</dd>` : ''}${s.rel ? `<dt>관계</dt><dd>동맹 ${esc(nm(SYN[s.rel[0]]))}, 대립 ${esc(nm(SYN[s.rel[1]]))}, 적대 ${esc(nm(SYN[s.rel[2]]))}</dd>` : ''}</dl>${plSynAt(s).length ? `<ul class="plc">${plSynAt(s).map(p => plCard(p)).join('')}</ul>` : ''}</div></section>`;
   h += `<div class="cols"><section class="panel" style="${colors(s)}"><h2>내 진행 상황</h2>`;
   if (s.mode) h += weekly(s);
@@ -255,9 +262,7 @@ function detail(s) {
       + meter(`오늘${s.cat === 'faction' ? ' <small>팩션 6곳 합계</small>' : ''}`, `data-daily="${s.id}"`, u, cap(), bar(u, cap(), 'day'));
   }
   if (s.ranks.length && s.mode !== 'mushroom') h += `<div class="rk"><div class="row sp"><span>등급</span><b>${esc(rankTitle(s))}</b></div><div role="group" aria-label="등급">${s.ranks.map(r => `<button data-act="rank" data-id="${s.id}" data-i="${r.r}" aria-pressed="${r.r === x.rank}" aria-label="${r.r} 등급 ${esc(r.ko || r.en)}">${r.r}</button>`).join('')}</div>${s.ranks.find(r => r.r === 0)?.money && x.rank === 0 ? `<label class="chk"><input type="checkbox" data-joined="${s.id}" ${x.joined ? 'checked' : ''}> 가입함</label>` : ''}</div>`;
-  if (!s.mode) {
-    if (dm) h += `<p class="small dim">${dm.need ? `끝까지 평판 ${fmt(dm.need)}, 매일 채우면 ${dm.days}일` : '평판을 모두 채웠습니다'}</p>`;
-  }
+  h += etaTable(s);
   h += '</section>';
   if (n) h += `<section class="panel"><h2>${esc(n.label)}</h2>${n.items.length ? `<table><thead><tr><th>재료</th><th class="r">필요</th><th class="r">보유</th></tr></thead><tbody>${n.items.map(i => `<tr><td>${matCell(i[0], itTwo(i[0], D.items[i[0]]) + matInfo(i[0]))}</td><td class="r ${have(i) ? 'ok' : ''}">${fmt(i[1])}</td><td class="r">${invInput(i[0])}</td></tr>`).join('')}</tbody></table>` : '<p>필요한 재료가 없습니다.</p>'}<p>${[money(n.money), n.need ? `평판 ${fmt(n.need)}` : ''].filter(Boolean).join(', ')}</p>${n.note ? `<p class="bad">추가 조건: ${esc(n.note)}</p>` : ''}<button class="main" data-act="rankup" data-id="${s.id}" ${ready(s, n) ? '' : 'disabled'}>${n.join ? '가입' : '승급'} 완료 처리</button><p class="small dim">재료는 보유 수량에서 빠집니다.</p></section>`;
   else if (s.ranks.length) h += `<section class="panel"><h2>승급</h2><p>${x.rank >= maxRank(s) ? '최고 등급입니다.' : s.mode === 'weekly' ? '주간 미션 한 번에 1등급씩 오릅니다.' : '버섯을 분석한 수만큼 오릅니다.'}</p></section>`;
