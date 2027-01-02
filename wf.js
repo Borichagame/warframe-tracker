@@ -176,7 +176,7 @@ function wfPop(h) {
   if (h !== wfGone) wfGone = '';
   if (!g || wfGone) return wfShut();
   const same = wfBox.open && wfOpen === g, y = same ? wfBox.scrollTop : 0, a = wfBox.contains(document.activeElement) ? document.activeElement : null;
-  const mark = a && !t.contains(a) ? ['act', 'id', 'item', 'wfed', 'wfp', 'i', 'inv', 'mi', 'shop', 'view', 'gain', 'at', 'standing', 'daily', 'own', 'week', 'joined'].filter(k => a.dataset[k] !== undefined).map(k => `[data-${k}="${CSS.escape(a.dataset[k])}"]`).join('') : '', sum = a?.closest('summary')?.parentElement.dataset.fold;
+  const mark = a && !t.contains(a) ? ['act', 'id', 'item', 'wfed', 'wfp', 'i', 'inv', 'mi', 'shop', 'view', 'gain', 'at', 'standing', 'daily', 'own', 'week', 'joined', 'synth'].filter(k => a.dataset[k] !== undefined).map(k => `[data-${k}="${CSS.escape(a.dataset[k])}"]`).join('') : '', sum = a?.closest('summary')?.parentElement.dataset.fold;
   if (!same) wfBox.replaceChildren(document.createElement('div'));
   const opened = same && [...wfBox.querySelectorAll('[data-shr]')].map(d => d.open); // 펼친 재료 목록은 체크해도 그대로
   wfBox.firstChild.innerHTML = g.ranks ? detail(g) : wfDetail(g); wfOpen = g; wfBox.classList.toggle('syn', !!g.ranks);

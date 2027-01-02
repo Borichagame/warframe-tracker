@@ -7,7 +7,7 @@ const TASKS = [
   ['nwday', '나이트웨이브 일일 도전', '', 'day', true],
   ['incursion', '강철의 길 인커전', '강철의 길 성계 지도, 스틸 에센스', 'day', true],
   ['focus', '포커스 일일 한도', '', 'day', false],
-  ['simaris', '시마리스 신디시스 대상', '릴레이, 세팔론 시마리스', 'day', false],
+  ['simaris', '시마리스 신디시스 타겟', '릴레이, 세팔론 시마리스', 'day', true],
   ['firstwin', '오늘의 첫 미션', '기본 크레딧 2배', 'day', false],
   ['kim', 'KIM 대화', '홀바니아', 'day', false],
   ['kdrive', 'K-드라이브 레이스 5회', '금성, 벤트키드', 'day', false],
@@ -64,8 +64,17 @@ function nextSortie(now = new Date()) {
 const periodKey = p => p === 'week' ? weekKey() : p === 'sortie' ? sortieKey() : dayKey();
 const allPeriods = () => dayKey() + sortieKey();
 
+/* 시마리스 신디시스 타겟: 사람마다 달라서 직접 고른다. 못 끝낸 타겟은 게임에서도 다음 날까지 남으므로, 끝낸 다음 날에만 비운다 */
+const SYNTH = window.WF_SYNTH || { t: [], n: [] };
+const synthOf = en => SYNTH.t.flatMap(g => g[1]).find(t => t[0] === en);
+const synthNow = () => { const s = state.todo.synth, d = state.todo.done.simaris; return s && !(d && d >= s[1] && d < dayKey()) ? synthOf(s[0]) : null; };
+function synthPart() {
+  const now = synthNow(), card = i => { const [n, p, m, lo, hi] = SYNTH.n[i]; return plCard([n, `${p}, ${m}, 레벨 ${lo}~${hi}`, plOf(p)]); };
+  return `<div class="synth"><select data-synth="1" aria-label="오늘 받은 신디시스 타겟"><option value="">오늘 받은 타겟 고르기</option>${SYNTH.t.map(([g, l]) => `<optgroup label="${g}">${l.map(t => `<option value="${esc(t[0])}" ${t === now ? 'selected' : ''}>${esc(t[1])} (${esc(t[0])})</option>`).join('')}</optgroup>`).join('')}</select>${now ? `<h3>추천 노드${now[3] ? ' <small>확인된 기록이 적어 안 나올 수 있음</small>' : ''}</h3><ul class="plc">${card(now[2][0])}</ul>${now[2].length > 1 ? `<h3>다른 곳</h3><ul class="plc">${now[2].slice(1).map(card).join('')}</ul>` : ''}<p>신디시스 스캐너를 기어에 넣고 혼자 들어가세요.</p>` : ''}</div>`;
+}
+
 function normalizeTodo(raw) {
-  raw = obj(raw); const t = { show: {}, done: {}, own: [], once: {} };
+  raw = obj(raw); const t = { show: {}, done: {}, own: [], once: {}, synth: null };
   for (const x of Array.isArray(raw.own) ? raw.own.slice(0, 100) : [])
     if (Array.isArray(x) && OWNID.test(x[0]) && typeof x[1] === 'string' && x[1].trim() && !t.own.some(o => o[0] === x[0])) t.own.push([x[0], x[1].trim().slice(0, 60), x[2] === 'week' ? 'week' : 'day']);
   for (const id of [...TASKS.map(t => t[0]), ...t.own.map(o => o[0])]) {
@@ -73,6 +82,7 @@ function normalizeTodo(raw) {
     if (typeof s === 'boolean') t.show[id] = s;
     if (typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d)) t.done[id] = d;
   }
+  if (Array.isArray(raw.synth) && synthOf(raw.synth[0]) && /^\d{4}-\d\d-\d\d$/.test(raw.synth[1])) t.synth = [raw.synth[0], raw.synth[1]];
   for (const [id] of ONCE) if (typeof obj(raw.show)[id] === 'boolean') t.show[id] = raw.show[id];
   for (const [k, to] of Object.entries(obj(raw.once)).slice(0, 300)) if (ONCEID.test(k) && Number.isFinite(to) && to > Date.now()) t.once[k] = to; // 끝난 것은 지운다
   return t;
@@ -98,7 +108,7 @@ function todo() {
     let shop = false;
     for (const t of shown) {
       if (t[5] && !shop) { shop = true; rows.push('<li class="sub"><h3>교환</h3></li>'); }
-      const ok = taskDone(t), note = taskNote(t[0]) || esc(t[2]), steps = taskSteps(t[0]);
+      const ok = taskDone(t), note = taskNote(t[0]) || esc(t[2]), steps = t[0] === 'simaris' ? synthPart() : taskSteps(t[0]);
       rows.push(`<li class="${ok ? 'done' : ''}"><label><input type="checkbox" data-task="${t[0]}" ${ok ? 'checked' : ''}>${taskPic(t)}<span>${esc(t[1])}${note ? `<small>${note}</small>` : ''}</span></label>${t[3] === 'sortie' ? untilBox(nextSortie(), '뒤 바뀜') : ''}${steps}</li>`);
     }
     if (kahl) { const ok = state.syn.kahl.week === weekKey(); all++; done += ok; rows.push(`<li class="${ok ? 'done' : ''}"><label><input type="checkbox" data-week="kahl" ${ok ? 'checked' : ''}>${pic(imgUrl(window.WF_NPC.kahl), 'who1')}<span>칼의 주간 미션<small>나르메르 파괴, 체크하면 칼의 주둔지 등급도 1 오름</small></span></label></li>`); }
@@ -115,6 +125,7 @@ function todo() {
 document.addEventListener('change', e => {
   const d = e.target.dataset;
   if (d.task) { const t = [...taskList('day'), ...taskList('week')].find(t => t[0] === d.task); if (t) change(() => { e.target.checked ? state.todo.done[t[0]] = periodKey(t[3]) : delete state.todo.done[t[0]]; }); }
+  else if (d.synth) change(() => { state.todo.synth = e.target.value ? [e.target.value, dayKey()] : null; if (state.todo.done.simaris !== dayKey()) delete state.todo.done.simaris; });
   else if (d.once) change(() => { e.target.checked ? state.todo.once[d.once] = +d.to : delete state.todo.once[d.once]; });
   else if (d.taskshow) change(() => { state.todo.show[d.taskshow] = e.target.checked; });
 });

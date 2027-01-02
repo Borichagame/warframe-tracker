@@ -6050,5 +6050,6 @@
 "img/8940baefe6cc9e52.webp": {"sha256":"8940baefe6cc9e5260e5e4108856a3b957c97102747b12ba9b50ffd9463e426f","source":"https://content.warframe.com/PublicExport/Lotus/Materials/Emblems/EmissarySigil_d.png!00_x-aSf3pR2rrvQy37rILdmQ (tools/icons.py로 줄임)"},
 "img/119893cdabc0a8ea.webp": {"sha256":"119893cdabc0a8ea6cbf3ce68186bfd2469c399aa686727f68416304a18e018e","source":"https://content.warframe.com/PublicExport/Lotus/Materials/Emblems/WolfBadge_d.png!00_K1KHQHrxBhx7zaRGp9gDMQ (tools/icons.py로 줄임)"},
 "img/ea78b645028ad165.webp": {"sha256":"ea78b645028ad165f70db39260f5ec1582ebe065bbf260118c444daa7ffd0b25","source":"https://content.warframe.com/PublicExport/Lotus/Materials/Emblems/ZorbaSigil_e.png!00_2I8fwHx208aeyLh4Lgm8ng (tools/icons.py로 줄임)"},
-"icons.js": {"sha256":"d952c4c60856a2d4aded3ffc9353ff5d32d19770ab7bb55ed2a14ff8484be182","source":"npm:warframe-public-export-plus@0.6.16 (sha512-p2JQSgFkc+qDLDMcTg8AOhpBVQ+1B1eKdEIlP37GExeDsxXG5FFfy8iNEtuWyHu6YCTYLYiB9T10LB3UQ7Q+zA==)에서 tools/icons.py로 만듦"}
+"icons.js": {"sha256":"d952c4c60856a2d4aded3ffc9353ff5d32d19770ab7bb55ed2a14ff8484be182","source":"npm:warframe-public-export-plus@0.6.16 (sha512-p2JQSgFkc+qDLDMcTg8AOhpBVQ+1B1eKdEIlP37GExeDsxXG5FFfy8iNEtuWyHu6YCTYLYiB9T10LB3UQ7Q+zA==)에서 tools/icons.py로 만듦"},
+"synth.js": {"sha256":"38ed9375ae55c7f350c47a48a15370e6af4c734d4a1dbee8eb98fb00ac3af3df","source":"npm:warframe-public-export-plus@0.6.16 (sha512-p2JQSgFkc+qDLDMcTg8AOhpBVQ+1B1eKdEIlP37GExeDsxXG5FFfy8iNEtuWyHu6YCTYLYiB9T10LB3UQ7Q+zA==)에서 tools/synth.py로 만듦"}
 }

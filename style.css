@@ -485,3 +485,5 @@ html:has(#itpop[open]){overflow:hidden;scrollbar-gutter:stable}
 td .plc,td .plc:has(.ph){display:flex;flex-wrap:wrap;gap:6px 14px}td .plc li{gap:6px}td .plc img{width:28px;height:28px}td .plc .ph img{width:72px;height:48px}
 .tiles .where~.at,.tiles .mi .at{margin-top:3px}.tiles .at b{color:var(--text)}
 .eta{margin-top:2px}.eta caption{text-align:left;font-weight:600;padding-bottom:4px}.eta caption small{font-size:13px;font-weight:400;color:var(--dim)}.eta tbody th{padding:8px 8px 8px 0;font-size:15px;color:var(--text);white-space:normal;border-color:#2a2c2e}.eta td{padding-block:8px}.eta tr:last-child>*{border-bottom:0}
+.synth{flex-basis:100%;min-width:0;font-size:15px}.synth select{min-height:44px;max-width:100%;width:320px}.synth h3{margin:12px 0 0;font-size:15px}.synth h3 small{font-weight:400;color:var(--dim)}.synth p{margin:8px 0 0;color:var(--dim);font-size:14px}.synth .plc li{border:0}
+.todo .synth{padding:0 0 14px 32px}.todo.tile .synth{padding:0}.todo.tile>li:has(.synth){grid-column:1/-1}.todo .done .synth{opacity:.6}
