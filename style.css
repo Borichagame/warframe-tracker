@@ -489,7 +489,7 @@ td .plc,td .plc:has(.ph){display:flex;flex-wrap:wrap;gap:6px 14px}td .plc li{gap
 .todo .synth{padding:0 0 14px 32px}.todo.tile .synth{padding:0}.todo.tile>li:has(.synth){grid-column:1/-1}.todo .done .synth{opacity:.6}
 
 /* 전체 검색 */
-.findb{margin-left:auto;display:flex;align-items:center;gap:8px;min-width:150px;background:var(--field);color:var(--dim)}.findb:hover{color:var(--text)}
+.findb{margin-left:-8px;display:flex;align-items:center;gap:8px;min-width:150px;background:var(--field);color:var(--dim)}.findb:hover{color:var(--text)}
 #find{width:min(720px,calc(100vw - 24px));height:min(760px,calc(100dvh - 64px));margin-top:32px;background:var(--bg);color:var(--text);border:1px solid var(--edge);border-radius:var(--r);padding:0;overflow:hidden}
 #find[open]{display:flex;flex-direction:column}
 #find::backdrop{background:#000a}
@@ -503,4 +503,4 @@ html:has(#find[open]){overflow:hidden;scrollbar-gutter:stable}
 .fdr .pic{width:44px;height:44px;padding:3px}.fdr .pic.who{padding:0}.fdr .pic.who img{object-fit:cover;object-position:50% 15%}
 .fdr>span:last-child{min-width:0}.fdr b{font-weight:600}.fdr .en{display:inline;color:var(--dim);font-size:13px}.fdr small{display:block;color:var(--dim);font-size:13px;line-height:1.4}
 @media(min-width:561px) and (max-width:900px){.top>div{gap:20px}.top nav{gap:16px}.findb{min-width:0}}
-@media(max-width:560px){.findb{order:1;min-width:0}.top nav{order:2;width:100%}#find{height:calc(100dvh - 24px);margin-top:12px}.fdbar{padding:10px 12px}#fdl{padding:12px}.fdr{padding-inline:4px}}
+@media(max-width:560px){.findb{order:1;min-width:0;margin-left:auto}.top nav{order:2;width:100%}#find{height:calc(100dvh - 24px);margin-top:12px}.fdbar{padding:10px 12px}#fdl{padding:12px}.fdr{padding-inline:4px}}
