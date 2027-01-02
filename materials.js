@@ -16,8 +16,8 @@ window.WF_MAT = (() => {
   const tag = kind => [`데이모스 야생동물 ${kind}의 포획 증표`, '데이모스 캠비온 퇴적지', [`${kind}를 마취 소총으로 산 채로 포획. 포획 품질에 따라 1~3개`]];
   const family = (who, how) => [`엔트라티 가족 ${who}의 신뢰를 나타내는 토큰`, '데이모스 네크랄리스크', [how, '캠비온 퇴적지에 드물게 떨어진 토큰 줍기']];
   const gem = ['희귀 보석 원석. 제련하지 않은 상태로 냅니다', '지구 아이돌론의 평원', ['파란 광맥 채굴. 어드밴스드 노잠 커터나 썬포인트 플라즈마 드릴 필요', '터스크 썸퍼 불 처치']];
-  const bug = (how) => ['Cleaving Glaive 평판으로 바꾸는 곤충 표본', '타우 Perita', how];
-  const card = (rank, lvl) => [`Fornax Alliance 평판으로 바꾸는 Portau 카드 (${rank})`, '타우 Fornax', [...(lvl ? [`Fornax 레벨 ${lvl} 의뢰 보상 (한 번에 4장)`] : []), 'Fornax 미션과 Nightwalk 중 줍기', 'Lastbloom Lounge의 Garvon에게서 하루 1장 구매']];
+  const bug = (how) => ['클리빙 글레이브 평판으로 바꾸는 곤충 표본', '타우 Perita', how];
+  const card = (rank, lvl) => [`포르낙스 동맹 평판으로 바꾸는 Portau 카드 (${rank})`, '타우 Fornax', [...(lvl ? [`Fornax 레벨 ${lvl} 의뢰 보상 (한 번에 4장)`] : []), 'Fornax 미션과 Nightwalk 중 줍기', 'Lastbloom Lounge의 Garvon에게서 하루 1장 구매']];
   const M = {
     'Salvage': ['난파선에서 나온 고가의 금속. 흔한 자원', '화성 · 목성 · 세드나', ['적 처치, 보관함 부수기', '추천: 목성 Cameria, 화성 Wahiba (생존)']],
     'Morphics': ['오로킨 기술로 보이는 무정형 고체. 희귀 자원', '수성 · 화성 · 포보스 · 유로파 · 명왕성', ['적 처치. 화성에서 더 잘 나옵니다', '일부 암살 미션 보스 처치', '추천: 화성 Hellas (섬멸), Wahiba (생존)']],
@@ -95,7 +95,7 @@ window.WF_MAT = (() => {
     'Distilled Lashali': ['Perita의 퇴적물을 녹인 농축액', '타우 Perita', ['Lashali Essence 광맥 부수기', 'Sump 계열 적과 Ancient Thumper 처치']],
     'Fornax Alliance Joker Card': card('Joker'), 'Fornax Alliance Jack Card': card('Jack', '70~75'), 'Fornax Alliance Queen Card': card('Queen', '80~85'), 'Fornax Alliance King Card': card('King', '90~95'), 'Fornax Alliance Ace Card': card('Ace', '100~105'),
     'Chips': ['Fornax에서 널리 쓰는 화폐', '타우 Fornax', ['Mayhem · Racket · Spy 등 Fornax 미션 보상', 'Portau 카드 게임에서 따기']],
-    'Sentient Vitalizer': ['센티언트용 휴대 동력원', '타우 Fornax', ['미션과 의뢰 중 Sentient Vitalizer 항아리 부수기']],
+    'Sentient Vitalizer': ['센티언트용 휴대 동력원', '타우 Fornax', ['미션과 의뢰 중 센티언트 바이탈라이저 항아리 부수기']],
     'Lastbloom Signet': ['Lastbloom Lounge가 발행한 기념 증표', '타우 Fornax Lastbloom Lounge', ['Lastbloom Lounge에서 출발하거나 끝나는 미션 · 의뢰 · Nightwalk에서 증표 더미 부수기']],
     'Hydraulystic Fluid': ['Vehiculyst를 움직이는 윤활 액체', '타우 Fornax Elder Rustgarden', ['Elder Rustgarden에서 출발하거나 끝나는 미션 · 의뢰 · Nightwalk에서 전용 상자 부수기']],
     'Universal Amniotika': ['센티언트 생명체를 배양하는 액체', '타우 Fornax Manifold 90-BF', ['Manifold 90-BF에서 출발하거나 끝나는 미션 · 의뢰 · Nightwalk에서 전용 상자 부수기']],
