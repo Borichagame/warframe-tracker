@@ -9,6 +9,32 @@ let gearReady = null;
 function loadGear() { // 무기와 동반자 표는 커서 그 화면을 열 때만 받는다
   return gearReady ??= new Promise(done => { const m = document.querySelector('meta[name=gear]'), s = document.createElement('script'); s.src = m.content; s.integrity = m.dataset.integrity; s.onload = s.onerror = () => { if (!window.WF_GEAR) gearReady = null; done(); }; document.head.append(s); });
 }
+let useReady = null, useDone = false; // 사용 통계는 없어도 화면은 그대로 쓸 수 있다
+function loadUse() {
+  return useReady ??= new Promise(done => { const m = document.querySelector('meta[name=usage]'), s = document.createElement('script'), end = () => { useDone = true; done(); }; if (!m) return end(); s.src = m.content; s.integrity = m.dataset.integrity; s.onload = s.onerror = end; document.head.append(s); });
+}
+/* 사용 순위. 많이·적게는 칸마다 위 20%와 아래 절반. 게임사 통계는 성능 평가가 아니므로 추천이라고 적지 않는다 */
+const useOf = f => window.WF_USE && Object.hasOwn(window.WF_USE.u, f.en) ? window.WF_USE.u[f.en] : null, useAll = u => window.WF_USE.c[u[0]][1];
+const useAt = u => +u[3].split(' ')[Math.min(36, state.mr)];
+const useWord = u => u[1] <= useAll(u) * .2 ? '많이 쓰임' : u[1] > useAll(u) / 2 ? '적게 쓰임' : '';
+const useBest = (g, at = u => u[1]) => g.map(f => [f, useOf(f)]).filter(x => x[1] && at(x[1])).sort((a, b) => at(a[1]) - at(b[1]))[0];
+const useSell = g => g.filter(f => g.tab === 'weapons' && wfGet(f).n && !f.u && useOf(f) && useWord(useOf(f)) === '적게 쓰임'); // 가지고 있고, 적게 쓰이고, 다른 무기의 재료도 아닌 것
+const useGood = g => g.tab === 'frames' && window.WF_USE ? window.WF_USE.m.filter(m => m[1].includes(g[0].en)).map(m => m[0]) : [];
+function useTile(g) {
+  const S = wfSel[g.tab], mine = S.s === 'mine', at = mine ? useAt : u => u[1], b = useBest(g, at), sell = S.f === 'sell' ? useSell(g).map(f => wfShort(f, g)) : [], up = g.filter(f => f.u);
+  return (b ? `<small class="dim">사용 ${at(b[1])}위${g.length > 1 && b[0] !== g[0] ? ` (${esc(wfShort(b[0], g))})` : ''}</small>` : '') + (sell.length && g.length > 1 ? `<small>정리 후보: ${esc(sell.join('·'))}</small>` : '') + (up.length ? '<small class="go">다른 무기의 재료</small>' : '');
+}
+function useLine(g, f) {
+  const u = useOf(f), good = useGood(g), y = window.WF_USE?.y, rows = [];
+  if (u) rows.push([`${y}년 사용 순위`, `<b>${window.WF_USE.c[u[0]][0]} ${useAll(u)}개 중 ${u[1]}위</b>${useWord(u) ? `, ${useWord(u)}` : ''} <small>${u[2]}%</small>`], [`마스터리 랭크 ${state.mr > 30 ? '레전더리 ' + (state.mr - 30) : state.mr}에서`, useAt(u) ? `${useAt(u)}위` : '기록 없음']);
+  else if (window.WF_USE && (g.tab === 'frames' || g.tab === 'weapons' && f.c < 3)) rows.push([`${y}년 사용 순위`, '자료 없음']);
+  if (good.length) rows.push(['잘 맞는 미션', `${esc(good.join(', '))} <small>공략 글 추천</small>`]);
+  return rows.length ? `<dl class="usg">${rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>` : '';
+}
+function useNote(t) { // 목록 아래에 출처
+  const U = window.WF_USE, S = wfSel[t], out = (h, x) => `<a href="${h}" target="_blank" rel="noopener noreferrer">${x}</a>`; if (!U || !/^(frames|weapons)$/.test(t)) return '';
+  return `<p class="foot">사용 순위는 ${out('https://www.warframe.com/stats', `워프레임 공식 ${U.y}년 통계`)}의 착용 시간 기준이며 성능 순위가 아닙니다.${t === 'frames' ? ` 잘 맞는 미션은 통계가 아니라 2026년 공략 글(${U.s.map(([n, h]) => out(h, n)).join(', ')})에서 겹친 추천입니다.` : ''}</p>`;
+}
 let wfKind = 0, wfFrom = false, wfOpen = null, wfGone = '', wfSpot = null; // wfSpot: 누른 링크가 있던 곳(본문, 오른쪽 목록)
 const wfList = t => { const l = ICONS && WFT[t]?.[1](); if (l && !l[0].tab) for (const g of l) g.tab = t; return l || null; };
 const wfMat = (g, i) => WFT[g.tab][2]()[i];
@@ -41,8 +67,9 @@ function wfState(g) {
 const wfShort = (f, g) => g[0] === f ? '일반' : f.ko.replace(g[0].ko, '').replace(/\s+/g, ' ').trim() || f.ko;
 const wfParts = f => f.b ? [f.b, ...(f.p || [])] : [];
 const wfMade = (f, r) => wfParts(f).every((p, i) => (i && p.t ? r.k : r.b) >> i & 1);
-const GEARF = [['all', '전체'], ['none', '없음'], ['part', '모으는 중'], ['have', '보유']];
-const wfIs = (g, k) => k === 'part' ? !!wfProg(g) : wfState(g)[0] === k && (k !== 'none' || !wfProg(g));
+const GEARF = [['all', '전체'], ['none', '없음'], ['part', '모으는 중'], ['have', '보유']], WEAPF = [...GEARF, ['sell', '정리 후보'], ['up', '다른 무기의 재료']];
+const wfFs = t => t === 'frames' ? WFF : t === 'weapons' && window.WF_USE ? WEAPF : GEARF;
+const wfIs = (g, k) => k === 'sell' ? !!useSell(g).length : k === 'up' ? g.some(f => f.u) : k === 'part' ? !!wfProg(g) : wfState(g)[0] === k && (k !== 'none' || !wfProg(g));
 const wfLine = g => { const s = wfState(g), p = wfProg(g); return [s[0] === 'none' && p ? '' : `<small class="${s[2]}">${s[1]}</small>`, p && `<small class="go">${p}</small>`]; };
 const WFF = [['all', '전체'], ['none', '없음'], ['part', '모으는 중'], ['one', '하나뿐'], ['feed', '먹여도 됨'], ['done', '먹이고 보유'], ['lost', '먹이고 없음']];
 const wfPic = f => `<span class="pic">${iconOf('m', f.i) ? `<img src="${esc(iconOf('m', f.i))}" alt="" loading="lazy" width="320" height="320">` : ''}</span>`;
@@ -51,19 +78,23 @@ const wfStep = f => { const n = wfGet(f).n, e = esc(f.en); return `<span class="
 const wfFed = (f, text) => `<label class="chk"><input type="checkbox" data-wfed="${esc(f.en)}" ${wfGet(f).fed ? 'checked' : ''} aria-label="${esc(f.ko)} 헬민스에 먹임"> ${text}</label>`;
 const wfHave = g => `<ul class="have">${g.map((f, i) => `<li><span>${g.length < 2 ? '보유' : esc(wfShort(f, g))}</span>${wfStep(f)}</li>`).join('')}</ul>`;
 function wfRows() {
-  const t = wfTab(), S = wfSel[t], q = S.q.trim().toLowerCase(), l = wfList(t).filter(g => (S.c < 0 || g[0].c === S.c) && (S.f === 'all' || wfIs(g, S.f)) && (!q || g.some(f => (f.ko + ' ' + f.en).toLowerCase().includes(q)) || g[0].h?.includes(q)));
+  const t = wfTab(), S = wfSel[t], q = S.q.trim().toLowerCase(), l = wfList(t).filter(g => (S.c < 0 || g[0].c === S.c) && (S.f === 'all' || wfIs(g, S.f)) && (!q || g.some(f => (f.ko + ' ' + f.en).toLowerCase().includes(q)) || g[0].h?.includes(q)) && (!S.m || useGood(g).includes(S.m)));
+  if (S.s && window.WF_USE) { const at = S.s === 'mine' ? useAt : u => u[1], r = new Map(l.map(g => [g, useBest(g, at)])), no = g => r.get(g) ? at(r.get(g)[1]) : 1e4; l.sort((a, b) => no(a) - no(b)); }
   if (!l.length) return `<p class="dim">조건에 맞는 ${WFT[t][0]}${t === 'frames' ? '이' : '가'} 없습니다.</p>`;
-  const li = l => `<ul class="wfl${t === 'frames' ? '' : ' gear'}">${l.map(g => `<li><a href="${wfUrl(g)}" data-wfgo aria-haspopup="dialog">${wfPic(g[0])}<b>${esc(g[0].ko)}</b>${wfLine(g).join('')}</a>${wfHave(g)}${t === 'frames' ? wfFed(g[0], '헬민스에 먹임') : ''}</li>`).join('')}</ul>`;
+  const li = l => `<ul class="wfl${t === 'frames' ? '' : ' gear'}">${l.map(g => `<li><a href="${wfUrl(g)}" data-wfgo aria-haspopup="dialog">${wfPic(g[0])}<b>${esc(g[0].ko)}</b>${wfLine(g).join('')}${useTile(g)}</a>${wfHave(g)}${t === 'frames' ? wfFed(g[0], '헬민스에 먹임') : ''}</li>`).join('')}</ul>`;
   // 종류를 고르지 않았으면 종류별로 제목을 붙여 나눈다
   const by = (names, key) => names.map((x, k) => [x, l.filter(g => g[0][key] === k)]).filter(x => x[1].length).map(([x, l]) => `<h2 class="wfk">${key === 'k' ? WFC[t][l[0][0].c] + ' ' : ''}${x} <span class="num dim">${l.length}</span></h2>${li(l)}`).join('');
-  return t === 'modular' ? by(WFK, 'k') : WFC[t] && S.c < 0 ? by(WFC[t], 'c') : li(l);
+  const tip = S.f === 'sell' ? '<p class="dim">가지고 있지만 적게 쓰이고 다른 무기의 재료도 아닌 것입니다. 최대 레벨까지 키운 뒤에 팔면 마스터리 경험치는 그대로 남습니다.</p>' : '';
+  return tip + (t === 'modular' ? by(WFK, 'k') : WFC[t] && S.c < 0 ? by(WFC[t], 'c') : li(l)) + useNote(t);
 }
 function frames() {
   const t = wfTab(), name = WFT[t][0], head = `<h1>${name}</h1>${tabs('장비', Object.entries(WFT).filter(([k]) => k !== 'shop').map(([k, [n]]) => ['#/' + k, n, k === t]))}`;
-  if (!wfList(t)) { Promise.all([loadNames(), t === 'frames' || loadGear()]).then(() => { if (wfTab() !== t) return; if (wfList(t)) render(); else { const p = document.getElementById('wfwait'); if (p) p.textContent = '목록을 받지 못했습니다. 인터넷 연결을 확인하고 새로고침하세요.'; } }); return head + '<p id="wfwait">받는 중입니다.</p>'; }
-  const S = wfSel[t], all = wfList(t), n = {}, c = {}; for (const x of all) { c[x[0].c] = (c[x[0].c] || 0) + 1; if (S.c < 0 || x[0].c === S.c) { for (const [k] of t === 'frames' ? WFF : GEARF) if (k !== 'all' && wfIs(x, k)) n[k] = (n[k] || 0) + 1; n.all = (n.all || 0) + 1; } }
+  const use = /^(frames|weapons)$/.test(t);
+  if (!wfList(t) || use && !useDone) { Promise.all([loadNames(), t === 'frames' || loadGear(), use && loadUse()]).then(() => { if (wfTab() !== t) return; if (wfList(t)) render(); else { const p = document.getElementById('wfwait'); if (p) p.textContent = '목록을 받지 못했습니다. 인터넷 연결을 확인하고 새로고침하세요.'; } }); return head + '<p id="wfwait">받는 중입니다.</p>'; }
+  const S = wfSel[t], all = wfList(t), n = {}, c = {}; for (const x of all) { c[x[0].c] = (c[x[0].c] || 0) + 1; if (S.c < 0 || x[0].c === S.c) { for (const [k] of wfFs(t)) if (k !== 'all' && wfIs(x, k)) n[k] = (n[k] || 0) + 1; n.all = (n.all || 0) + 1; } }
   const chips = (act, label, l, on) => `<div class="chips" role="group" aria-label="${label}">${l.map(([k, x, num]) => `<button data-act="${act}" data-id="${k}" aria-pressed="${on === k}">${x} <span class="num">${num || 0}</span></button>`).join('')}</div>`;
-  return head + `<div class="filters wff"><input type="search" id="wq" value="${esc(S.q)}" placeholder="이름 검색 (한글/영문)" aria-label="${name} 검색">${WFC[t] ? chips('wfc', '종류', [[-1, '모든 종류', all.length], ...WFC[t].map((x, i) => [i, x, c[i]])], S.c) : ''}${chips('wff', '보유 상태', (t === 'frames' ? WFF : GEARF).map(([k, x]) => [k, x, n[k]]), S.f)}</div><div id="wl">${wfRows()}</div>`;
+  const pick = (act, label, v, l) => `<label class="pick"><span>${label}</span><select data-act="${act}">${l.map(([k, x]) => `<option value="${k}" ${k === (v || '') ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`;
+  return head + `<div class="filters wff"><input type="search" id="wq" value="${esc(S.q)}" placeholder="이름 검색 (한글/영문)" aria-label="${name} 검색">${WFC[t] ? chips('wfc', '종류', [[-1, '모든 종류', all.length], ...WFC[t].map((x, i) => [i, x, c[i]])], S.c) : ''}${chips('wff', '보유 상태', wfFs(t).map(([k, x]) => [k, x, n[k]]), S.f)}${use && window.WF_USE ? `<div class="row">${pick('wfsort', '순서', S.s, [['', '기본 순서'], ['all', '많이 쓰는 순'], ['mine', `내 마스터리 랭크(${state.mr > 30 ? 'L' + (state.mr - 30) : state.mr})에서 많이 쓰는 순`]])}${t === 'frames' ? pick('wfmis', '잘 맞는 미션', S.m, [['', '모든 미션'], ...window.WF_USE.m.map(m => [m[0], m[0]])]) : ''}</div>` : ''}</div><div id="wl">${wfRows()}</div>`;
 }
 const wfTime = s => { const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.round(s % 3600 / 60); return [d && d + '일', h && h + '시간', m && m + '분'].filter(Boolean).join(' '); };
 const WFRARE = ['25.33%', '11%', '2%'];
@@ -147,7 +178,7 @@ const wfLink = (en, n) => { const g = wfList('weapons').find(g => g.some(f => f.
 const wfInfo = f => `<p><button class="link" data-item="e:${esc(f.en)}" data-name="${esc(f.ko)}" aria-haspopup="dialog">${esc(f.ko)} 능력치와 설명</button></p>`;
 function gearDetail(g) {
   const n = g[0], f = g[Math.min(wfKind, g.length - 1)], r = wfGet(f), ps = wfParts(f), sub = [f.en, WFC[g.tab][f.c] + (g.tab === 'modular' ? ' ' + WFK[f.k] : ''), f.r && `마스터리 랭크 ${f.r} 이상`].filter(Boolean).join(', ');
-  let h = `${wfBar(f.ko, g)}<section class="wfh gear">${wfPic(f)}<div><p class="dim">${esc(sub)}</p>${wfInfo(f)}${wfHave(g)}</div></section>`;
+  let h = `${wfBar(f.ko, g)}<section class="wfh gear">${wfPic(f)}<div><p class="dim">${esc(sub)}</p>${wfInfo(f)}${useLine(g, f)}${wfHave(g)}</div></section>`;
   if (g.length > 1) h += `<div class="join kinds" role="group" aria-label="종류">${g.map((x, i) => `<button data-act="wfkind" data-id="${i}" aria-pressed="${x === f}" class="${x === f ? 'main' : ''}">${esc(wfShort(x, g))}</button>`).join('')}</div>`;
   if (f.s || !f.b) h += `<section class="panel"><h2>${f.b ? '완제품으로 얻는 곳' : '얻는 곳'}</h2><ul class="src">${wfSrcs(f.s || []) || WFNO}</ul>${f.z && !f.b ? `<p>${esc(f.z)}</p>` : ''}</section>`;
   if (f.b) h += fold('wf-part', 'panel', f.p ? '설계도와 부품' : '만드는 법', wfCount(ps, r), `<ul class="parts">${ps.map((p, i) => wfPart(g, f, p, i)).join('')}</ul>${f.z ? `<p>${esc(f.z)}</p>` : ''}${wfDone(f, r)}`);
@@ -161,7 +192,7 @@ function wfDetail(g) {
   if (g.tab !== 'frames') return gearDetail(g);
   const n = g[0], a = wfGet(n), kinds = g.filter(f => f.b || f.q), f = kinds[Math.min(wfKind, kinds.length - 1)], r = wfGet(f);
   const kind = x => x === n ? '일반' : x.ko.replace(n.ko + ' ', '');
-  let h = `${wfBar(n.ko, g)}<section class="wfh">${wfPic(n)}<div><p class="dim">${esc(n.en)}</p>${wfInfo(f)}${wfHave(g)}<div class="feed">${wfFed(n, '헬민스에 먹임')}${!a.fed && a.n ? `<button data-act="wfeed" data-id="${esc(n.en)}">지금 하나 먹이기</button>` : ''}<p class="small"><span class="dim">헬민스 능력</span> ${esc(n.h)}</p></div></div></section>`;
+  let h = `${wfBar(n.ko, g)}<section class="wfh">${wfPic(n)}<div><p class="dim">${esc(n.en)}</p>${wfInfo(f)}${useLine(g, f)}${wfHave(g)}<div class="feed">${wfFed(n, '헬민스에 먹임')}${!a.fed && a.n ? `<button data-act="wfeed" data-id="${esc(n.en)}">지금 하나 먹이기</button>` : ''}<p class="small"><span class="dim">헬민스 능력</span> ${esc(n.h)}</p></div></div></section>`;
   if (kinds.length > 1) h += `<div class="join kinds" role="group" aria-label="종류">${kinds.map((x, i) => `<button data-act="wfkind" data-id="${i}" aria-pressed="${x === f}" class="${x === f ? 'main' : ''}">${esc(kind(x))}</button>`).join('')}</div>`;
   if (f.q) return h + `<p>${esc(f.q)}</p>`;
   h += fold('wf-part', 'panel', '설계도와 부품', wfCount(wfParts(f), r), `<ul class="parts">${[f.b, ...f.p].map((p, i) => wfPart(g, f, p, i)).join('')}</ul>${wfDone(f, r)}`);
@@ -219,7 +250,9 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target, d = t.dataset;
-  if (d.wfed) change(() => wfSet(wfFind(d.wfed), r => { if (t.checked) r.fed = true; else delete r.fed; }));
+  if (d.act === 'wfsort') { wfSel[wfTab()].s = t.value; render(); }
+  else if (d.act === 'wfmis') { wfSel[wfTab()].m = t.value; render(); }
+  else if (d.wfed) change(() => wfSet(wfFind(d.wfed), r => { if (t.checked) r.fed = true; else delete r.fed; }));
   else if (d.wfp) change(() => wfSet(wfFind(d.wfp), r => { const k = d.i[0], m = 1 << d.i.slice(1); if (t.checked) { r[k] |= m; if (k === 'k') r.b |= m; } else { r[k] &= ~m; if (k === 'b') r.k &= ~m; } })); // 만들었으면 설계도도 구한 것
 });
 document.addEventListener('input', e => { if (e.target.id === 'wq') { wfSel[wfTab()].q = e.target.value; document.getElementById('wl').innerHTML = wfTab() === 'shop' ? shopRows() : wfRows(); } });

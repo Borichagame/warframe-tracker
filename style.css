@@ -504,3 +504,8 @@ html:has(#find[open]){overflow:hidden;scrollbar-gutter:stable}
 .fdr>span:last-child{min-width:0}.fdr b{font-weight:600}.fdr .en{display:inline;color:var(--dim);font-size:13px}.fdr small{display:block;color:var(--dim);font-size:13px;line-height:1.4}
 @media(min-width:561px) and (max-width:900px){.top>div{gap:20px}.top nav{gap:16px}.findb{min-width:0}}
 @media(max-width:560px){.findb{order:1;min-width:0;margin-left:auto}.top nav{order:2;width:100%}#find{height:calc(100dvh - 24px);margin-top:12px}.fdbar{padding:10px 12px}#fdl{padding:12px}.fdr{padding-inline:4px}}
+
+/* 사용 순위 */
+.pick{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--dim)}.pick select{color:var(--text);max-width:100%}.wff>.row{flex-wrap:wrap;gap:8px 18px;width:100%}
+#wfpop .usg{display:block;margin:0 0 12px}.usg>div{padding:2px 0 6px}.usg dt{color:var(--dim);font-size:14px}.usg dd{margin:0}.usg small{color:var(--dim);font-size:13px}
+#wl>.foot{margin-top:20px}
